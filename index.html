@@ -3,9 +3,62 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Turing Jeopardy! // IISER Mohali</title>
+    <title>Turing Jeopardy! — IISER Mohali</title>
+    <meta name="description" content="Studio-grade Jeopardy game show for Turing Club, IISER Mohali." />
+
+    <!-- Google Fonts: Studio Broadcast Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      /* ─── Global Design Tokens ─────────────────────────────────────────── */
+      :root {
+        /* Fonts */
+        --font-display:  'Outfit', 'Space Grotesk', sans-serif;
+        --font-clue:     'Plus Jakarta Sans', sans-serif;
+        --font-mono:     'JetBrains Mono', monospace;
+
+        /* Stage Palette */
+        --color-studio-black:      #05050A;
+        --color-cat-header:        #0D1333;
+        --color-cat-border:        #25389C;
+        --color-tile-active:       #14248A;
+        --color-tile-hover:        #1D33B8;
+        --color-tile-border:       #283EC2;
+        --color-tile-answered:     #080B1A;
+        --color-gold:              #FFD026;
+        --color-dock-bg:           #090B14;
+        --color-dock-border:       #1E2640;
+        --color-clue-modal:        #101E75;
+
+        /* Host Palette */
+        --color-host-canvas:       #090A0F;
+        --color-host-panel:        #12141D;
+        --color-host-hairline:     #232736;
+        --color-award:             #10B981;
+        --color-deduct:            #F43F5E;
+        --color-daily-double:      #F59E0B;
+        --color-neutral-btn:       #1E2230;
+        --color-neutral-btn-hover: #2A3042;
+      }
+
+      /* Base reset */
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; height: 100%; }
+      body {
+        background: var(--color-studio-black);
+        color: #fff;
+        font-family: var(--font-display);
+        -webkit-font-smoothing: antialiased;
+      }
+      ::selection { background: var(--color-gold); color: #000; }
+    </style>
   </head>
-  <body class="bg-slate-950 text-white antialiased selection:bg-cyan-500 selection:text-slate-950">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

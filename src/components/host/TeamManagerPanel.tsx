@@ -37,38 +37,62 @@ export const TeamManagerPanel: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col gap-3 bg-slate-900/90 border border-slate-800 rounded-xl p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+    <div
+      className="flex flex-col gap-3 rounded-xl p-4"
+      style={{
+        background: 'var(--color-host-panel)',
+        border: '1px solid var(--color-host-hairline)',
+        fontFamily: 'var(--font-display)',
+      }}
+    >
+      {/* ── Panel Header ── */}
+      <div
+        className="flex flex-wrap items-center justify-between gap-2 pb-2.5"
+        style={{ borderBottom: '1px solid var(--color-host-hairline)' }}
+      >
         <div className="flex items-center gap-2">
-          <Users className="w-4 h-4 text-cyan-400" />
-          <h3 className="font-bold text-xs font-mono uppercase tracking-wider text-cyan-400">
-            TEAMS & MANUAL SCORE OVERRIDE ({teams.length}/8)
+          <Users className="w-4 h-4" style={{ color: '#60A5FA' }} />
+          <h3
+            className="text-xs font-bold uppercase tracking-wider"
+            style={{ color: '#60A5FA', fontFamily: 'var(--font-mono)' }}
+          >
+            Teams &amp; Score Override
           </h3>
+          <span className="text-xs" style={{ color: '#475569', fontFamily: 'var(--font-mono)' }}>
+            ({teams.length}/8)
+          </span>
         </div>
 
-        {/* Inline Two-Step Reset Confirmation (No window.confirm) */}
+        {/* Two-step Reset */}
         {!confirmReset ? (
           <button
             onClick={() => setConfirmReset(true)}
-            className="px-2.5 py-1 rounded bg-slate-800 hover:bg-rose-950 border border-slate-700 hover:border-rose-500/40 text-xs font-mono text-slate-300 hover:text-rose-300 flex items-center gap-1 transition"
+            className="flex items-center gap-1 px-2.5 py-1 rounded text-xs font-mono transition-colors"
+            style={{
+              background: 'var(--color-neutral-btn)',
+              color: '#94A3B8',
+              border: '1px solid var(--color-host-hairline)',
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.color = '#FDA4AF')}
+            onMouseLeave={(e) => (e.currentTarget.style.color = '#94A3B8')}
           >
-            <RotateCcw className="w-3 h-3" /> Reset Board & Scores
+            <RotateCcw className="w-3 h-3" />
+            Reset Board &amp; Scores
           </button>
         ) : (
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-mono text-rose-400">Confirm reset?</span>
+            <span className="text-xs font-mono" style={{ color: '#FDA4AF' }}>Confirm reset?</span>
             <button
-              onClick={() => {
-                resetGame();
-                setConfirmReset(false);
-              }}
-              className="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
+              onClick={() => { resetGame(); setConfirmReset(false); }}
+              className="px-2 py-0.5 rounded text-white text-xs font-bold"
+              style={{ background: 'var(--color-deduct)' }}
             >
-              Yes, Reset
+              Yes
             </button>
             <button
               onClick={() => setConfirmReset(false)}
-              className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-xs"
+              className="px-2 py-0.5 rounded text-xs"
+              style={{ background: 'var(--color-neutral-btn)', color: '#94A3B8' }}
             >
               Cancel
             </button>
@@ -76,76 +100,156 @@ export const TeamManagerPanel: React.FC = () => {
         )}
       </div>
 
-      {/* Team Rows */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+      {/* ── Team Cards (2-line layout — names NEVER truncate) ── */}
+      <div className="flex flex-col gap-2">
         {teams.map((team) => {
           const hasControl = team.id === boardControlTeamId;
           return (
             <div
               key={team.id}
-              className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-950 border border-slate-800"
-              style={{ borderColor: hasControl ? team.color : undefined }}
+              className="flex flex-col rounded-lg overflow-hidden"
+              style={{
+                background: 'var(--color-host-canvas)',
+                border: hasControl
+                  ? `2px solid ${team.color}`
+                  : '1px solid var(--color-host-hairline)',
+              }}
             >
-              {/* Color Picker + Editable Team Name */}
-              <div className="flex items-center gap-2 flex-1 min-w-0">
+              {/* Active board-control gold top bar */}
+              {hasControl && (
+                <div className="h-0.5 w-full" style={{ background: 'var(--color-gold)' }} />
+              )}
+
+              {/* ── Line 1: Color dot + Full editable team name + Score + Crown ── */}
+              <div className="flex items-center gap-2 px-3 pt-2.5 pb-1 min-w-0">
+                {/* Color picker swatch */}
                 <input
                   type="color"
                   value={team.color}
                   onChange={(e) => updateTeam(team.id, { color: e.target.value })}
-                  className="w-6 h-6 rounded cursor-pointer bg-transparent border-0 shrink-0"
+                  className="w-5 h-5 rounded cursor-pointer shrink-0 border-0 bg-transparent"
                   title="Change Team Color"
                 />
+
+                {/* Full team name — editable, full width, never truncated */}
                 <input
                   type="text"
                   value={team.name}
                   onChange={(e) => updateTeam(team.id, { name: e.target.value })}
-                  className="w-full bg-transparent border-b border-transparent focus:border-cyan-500 text-xs font-bold text-slate-100 focus:outline-none truncate"
+                  className="flex-1 min-w-0 bg-transparent text-sm font-bold focus:outline-none"
+                  style={{
+                    color: team.color,
+                    borderBottom: '1px solid transparent',
+                    fontFamily: 'var(--font-display)',
+                  }}
+                  onFocus={(e) =>
+                    (e.currentTarget.style.borderBottomColor = team.color)
+                  }
+                  onBlur={(e) =>
+                    (e.currentTarget.style.borderBottomColor = 'transparent')
+                  }
                 />
-              </div>
 
-              {/* Manual Score Controls & Board Control Crown */}
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  onClick={() => adjustScore(team.id, -100)}
-                  className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-rose-950 text-rose-300 font-mono text-xs border border-slate-700"
-                  title="Subtract 100"
+                {/* Current score (read-only display) */}
+                <span
+                  className="shrink-0 text-base font-black tabular-nums"
+                  style={{
+                    fontFamily: 'var(--font-mono)',
+                    color: team.score < 0 ? '#FB7185' : '#F1F5F9',
+                    minWidth: '4rem',
+                    textAlign: 'right',
+                  }}
                 >
-                  -100
-                </button>
-                <input
-                  type="number"
-                  step={100}
-                  value={team.score}
-                  onChange={(e) => updateTeam(team.id, { score: Number(e.target.value) || 0 })}
-                  className="w-20 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono font-bold text-xs text-center text-white"
-                />
-                <button
-                  onClick={() => adjustScore(team.id, 100)}
-                  className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-emerald-950 text-emerald-300 font-mono text-xs border border-slate-700"
-                  title="Add 100"
-                >
-                  +100
-                </button>
+                  {team.score.toLocaleString()}
+                </span>
 
+                {/* Crown — sets board control */}
                 <button
                   onClick={() => setBoardControl(team.id)}
-                  className={`p-1.5 rounded border transition ${
-                    hasControl
-                      ? 'bg-amber-500/20 border-amber-400 text-amber-300'
-                      : 'bg-slate-900 border-slate-800 text-slate-500 hover:text-slate-300'
-                  }`}
+                  className="shrink-0 p-1 rounded transition-colors"
+                  style={{
+                    background: hasControl ? 'rgba(255,208,38,0.15)' : 'transparent',
+                    border: hasControl
+                      ? '1px solid var(--color-gold)'
+                      : '1px solid var(--color-host-hairline)',
+                    color: hasControl ? 'var(--color-gold)' : '#475569',
+                  }}
                   title="Give Board Control"
                 >
                   <Crown className="w-3.5 h-3.5" />
                 </button>
 
+                {/* Remove team */}
                 <button
                   onClick={() => removeTeam(team.id)}
                   disabled={teams.length <= 2}
-                  className="p-1.5 rounded bg-slate-900 hover:bg-rose-950 text-slate-500 hover:text-rose-400 disabled:opacity-30 transition"
+                  className="shrink-0 p-1 rounded transition-colors disabled:opacity-25"
+                  style={{
+                    background: 'transparent',
+                    color: '#475569',
+                    border: '1px solid transparent',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.color = '#FB7185')}
+                  onMouseLeave={(e) => (e.currentTarget.style.color = '#475569')}
                   title="Remove Team"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* ── Line 2: Score adjustment controls ── */}
+              <div className="flex items-center gap-1.5 px-3 pb-2.5">
+                <button
+                  onClick={() => adjustScore(team.id, -100)}
+                  className="px-2 py-1 rounded text-xs font-bold font-mono transition-colors"
+                  style={{
+                    background: 'rgba(244,63,94,0.12)',
+                    color: 'var(--color-deduct)',
+                    border: '1px solid rgba(244,63,94,0.3)',
+                  }}
+                  onMouseEnter={(e) =>
+                    (e.currentTarget.style.background = 'rgba(244,63,94,0.25)')
+                  }
+                  onMouseLeave={(e) =>
+                    (e.currentTarget.style.background = 'rgba(244,63,94,0.12)')
+                  }
+                >
+                  −100
+                </button>
+
+                {/* Direct score edit input */}
+                <input
+                  type="number"
+                  step={100}
+                  value={team.score}
+                  onChange={(e) =>
+                    updateTeam(team.id, { score: Number(e.target.value) || 0 })
+                  }
+                  className="flex-1 min-w-0 px-2 py-1 rounded text-center text-sm font-black tabular-nums focus:outline-none"
+                  style={{
+                    background: 'var(--color-host-panel)',
+                    border: '1px solid var(--color-host-hairline)',
+                    color: team.score < 0 ? '#FB7185' : '#F1F5F9',
+                    fontFamily: 'var(--font-mono)',
+                  }}
+                />
+
+                <button
+                  onClick={() => adjustScore(team.id, 100)}
+                  className="px-2 py-1 rounded text-xs font-bold font-mono transition-colors"
+                  style={{
+                    background: 'rgba(16,185,129,0.12)',
+                    color: 'var(--color-award)',
+                    border: '1px solid rgba(16,185,129,0.3)',
+                  }}
+                  onMouseEnter={(e) =>
+                    (e.currentTarget.style.background = 'rgba(16,185,129,0.25)')
+                  }
+                  onMouseLeave={(e) =>
+                    (e.currentTarget.style.background = 'rgba(16,185,129,0.12)')
+                  }
+                >
+                  +100
                 </button>
               </div>
             </div>
@@ -153,21 +257,32 @@ export const TeamManagerPanel: React.FC = () => {
         })}
       </div>
 
-      {/* Add Team Form */}
+      {/* ── Add Team Form ── */}
       {teams.length < 8 && (
         <form onSubmit={handleAddTeam} className="flex items-center gap-2 pt-1">
           <input
             type="text"
             value={newTeamName}
             onChange={(e) => setNewTeamName(e.target.value)}
-            placeholder="New team name (e.g., Team Church-Turing)..."
-            className="flex-1 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-cyan-500"
+            placeholder="New team name..."
+            className="flex-1 px-3 py-1.5 rounded-lg text-xs focus:outline-none"
+            style={{
+              background: 'var(--color-host-canvas)',
+              border: '1px solid var(--color-host-hairline)',
+              color: '#E2E8F0',
+            }}
+            onFocus={(e) => (e.currentTarget.style.borderColor = '#60A5FA')}
+            onBlur={(e) => (e.currentTarget.style.borderColor = 'var(--color-host-hairline)')}
           />
           <button
             type="submit"
-            className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold text-xs flex items-center gap-1 transition"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors"
+            style={{ background: '#1D4ED8', color: '#fff' }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = '#2563EB')}
+            onMouseLeave={(e) => (e.currentTarget.style.background = '#1D4ED8')}
           >
-            <Plus className="w-3.5 h-3.5" /> Add Team
+            <Plus className="w-3.5 h-3.5" />
+            Add Team
           </button>
         </form>
       )}

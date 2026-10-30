@@ -1,7 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
-import { CheckCircle2, MinusCircle } from 'lucide-react';
+
+/** Stagger variant for the board fill cascade (2.1) */
+const containerVariants = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.03 } },
+};
+
+const tileVariants = {
+  hidden: { scale: 0.85, opacity: 0 },
+  visible: { scale: 1, opacity: 1, transition: { type: 'spring', stiffness: 300, damping: 24 } },
+};
 
 export const BoardGrid: React.FC = () => {
   const {
@@ -9,115 +19,144 @@ export const BoardGrid: React.FC = () => {
     currentRound,
     revealedCategoryCount,
     answeredClueIds,
-    teams,
     selectClue,
   } = useGameStore();
 
-  const categories =
-    currentRound === 'round2' ? pack.round2 || [] : pack.round1;
+  const [flashingId, setFlashingId] = useState<string | null>(null);
+
+  const categories = currentRound === 'round2' ? pack.round2 || [] : pack.round1;
   const colCount = Math.max(1, categories.length);
+
+  const handleTileClick = (catId: string, clueId: string) => {
+    // 120ms gold flash (2.2), then open clue
+    setFlashingId(clueId);
+    setTimeout(() => {
+      setFlashingId(null);
+      selectClue(catId, clueId);
+    }, 120);
+  };
 
   return (
     <div
-      className="grid flex-1 gap-3 p-4 w-full h-full max-w-[1800px] mx-auto select-none"
+      className="flex-1 grid w-full h-full p-3 gap-2.5 select-none min-h-0"
       style={{
-        gridTemplateColumns: 'repeat(' + colCount + ', minmax(0, 1fr))',
-        gridTemplateRows: 'minmax(85px, 1.15fr) repeat(5, minmax(0, 1fr))',
+        gridTemplateColumns: `repeat(${colCount}, minmax(0, 1fr))`,
+        gridTemplateRows: 'minmax(72px, 1.1fr) repeat(5, minmax(0, 1fr))',
+        background: 'var(--color-studio-black)',
       }}
     >
-      {/* Top Row: Category Headers */}
+      {/* ── Row 1: Category Header Tiles ── */}
       {categories.map((cat, idx) => {
         const isRevealed = idx < revealedCategoryCount;
         return (
           <motion.div
             key={cat.id}
             initial={{ rotateX: 90, opacity: 0 }}
-            animate={{
-              rotateX: isRevealed ? 0 : 90,
-              opacity: isRevealed ? 1 : 0.25,
-            }}
+            animate={{ rotateX: isRevealed ? 0 : 90, opacity: isRevealed ? 1 : 0.2 }}
             transition={{ duration: 0.45, type: 'spring', bounce: 0.3 }}
-            className="relative flex items-center justify-center p-3 text-center rounded-xl border-2 border-cyan-500/40 bg-gradient-to-b from-slate-900 via-indigo-950/90 to-slate-950 shadow-[0_0_25px_rgba(6,182,212,0.15)] overflow-hidden"
+            className="flex items-center justify-center p-2 text-center rounded-md overflow-hidden"
+            style={{ background: 'var(--color-cat-header)', border: '1px solid var(--color-cat-border)' }}
           >
             {isRevealed ? (
-              <h2 className="font-extrabold text-cyan-300 tracking-wider uppercase text-lg md:text-xl lg:text-2xl leading-tight drop-shadow-[0_2px_10px_rgba(6,182,212,0.4)]">
+              <h2
+                className="font-extrabold uppercase tracking-wider leading-tight text-center text-white"
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 'clamp(0.75rem, 1.2vw, 1.125rem)',
+                  display: '-webkit-box',
+                  WebkitLineClamp: 3,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
+                }}
+              >
                 {cat.title}
               </h2>
             ) : (
-              <span className="text-xs font-mono uppercase tracking-widest text-slate-600">
-                {'TURING // CAT 0' + (idx + 1)}
+              <span
+                className="text-xs uppercase tracking-widest"
+                style={{ fontFamily: 'var(--font-mono)', color: '#2A3050' }}
+              >
+                {`CAT 0${idx + 1}`}
               </span>
             )}
           </motion.div>
         );
       })}
 
-      {/* 5 Rows of Point Tiles */}
-      {[0, 1, 2, 3, 4].map((rowIndex) =>
-        categories.map((cat) => {
-          const clue = cat.clues[rowIndex];
-          if (!clue) {
-            return (
-              <div
-                key={cat.id + '-empty-' + rowIndex}
-                className="rounded-xl bg-slate-950/30"
+      {/* ── Rows 2–6: Point Value Tiles (cascade stagger 2.1, layoutId 2.2) ── */}
+      <motion.div
+        className="contents"
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+      >
+        {[0, 1, 2, 3, 4].map((rowIndex) =>
+          categories.map((cat) => {
+            const clue = cat.clues[rowIndex];
+            if (!clue) return (
+              <motion.div
+                key={`${cat.id}-empty-${rowIndex}`}
+                variants={tileVariants}
+                className="rounded-md"
+                style={{ background: 'var(--color-tile-answered)' }}
               />
             );
-          }
 
-          const answeredBy = answeredClueIds[clue.id];
-          const isAnswered = !!answeredBy;
-          const winningTeam = teams.find((t) => t.id === answeredBy);
+            const isAnswered = !!answeredClueIds[clue.id];
+            const isFlashing = flashingId === clue.id;
 
-          const tileClass = isAnswered
-            ? 'relative flex flex-col items-center justify-center rounded-xl border-2 transition-all duration-300 bg-slate-950/50 border-slate-800/60 cursor-default'
-            : 'relative flex flex-col items-center justify-center rounded-xl border-2 transition-all duration-300 bg-gradient-to-br from-indigo-950/90 via-slate-900 to-indigo-950 border-indigo-500/40 hover:border-amber-400/80 shadow-[0_0_20px_rgba(79,70,229,0.2)] hover:shadow-[0_0_30px_rgba(251,191,36,0.35)] cursor-pointer group';
+            if (isAnswered) {
+              return (
+                <div
+                  key={clue.id}
+                  className="rounded-md"
+                  style={{
+                    background: 'var(--color-tile-answered)',
+                    border: '1px solid rgba(255,255,255,0.04)',
+                  }}
+                />
+              );
+            }
 
-          return (
-            <motion.button
-              key={clue.id}
-              whileHover={!isAnswered ? { scale: 1.025, y: -2 } : {}}
-              whileTap={!isAnswered ? { scale: 0.97 } : {}}
-              onClick={() => !isAnswered && selectClue(cat.id, clue.id)}
-              disabled={isAnswered}
-              className={tileClass}
-            >
-              {!isAnswered ? (
-                <span className="font-black font-mono text-3xl md:text-5xl lg:text-6xl text-amber-400 tracking-tight drop-shadow-[0_2px_12px_rgba(251,191,36,0.45)] group-hover:text-amber-300 transition-colors">
+            return (
+              <motion.button
+                key={clue.id}
+                layoutId={`tile-${clue.id}`}    /* shared layoutId with ClueModal (2.2) */
+                variants={tileVariants}
+                whileHover={{ scale: 1.03, y: -3 }}
+                whileTap={{ scale: 0.97 }}
+                onClick={() => handleTileClick(cat.id, clue.id)}
+                className="group relative flex flex-col items-center justify-center rounded-md cursor-pointer"
+                animate={isFlashing ? { background: '#FFD026' } : { background: 'var(--color-tile-active)' }}
+                style={{ border: isFlashing ? '2px solid #FFD026' : '1px solid var(--color-tile-border)' }}
+                onMouseEnter={(e) => {
+                  if (isFlashing) return;
+                  (e.currentTarget as HTMLButtonElement).style.background = 'var(--color-tile-hover)';
+                  (e.currentTarget as HTMLButtonElement).style.border = '2px solid var(--color-gold)';
+                }}
+                onMouseLeave={(e) => {
+                  if (isFlashing) return;
+                  (e.currentTarget as HTMLButtonElement).style.background = 'var(--color-tile-active)';
+                  (e.currentTarget as HTMLButtonElement).style.border = '1px solid var(--color-tile-border)';
+                }}
+              >
+                <span
+                  className="font-black tabular-nums tracking-tight"
+                  style={{
+                    fontFamily: 'var(--font-display)',
+                    fontSize: 'clamp(2rem, 4vw, 3.5rem)',
+                    color: isFlashing ? '#000' : 'var(--color-gold)',
+                    filter: 'drop-shadow(0 3px 0 rgba(0,0,0,0.85))',
+                    transition: 'color 80ms',
+                  }}
+                >
                   {clue.points}
                 </span>
-              ) : (
-                <div className="flex flex-col items-center justify-center gap-1 opacity-60">
-                  {winningTeam ? (
-                    <>
-                      <CheckCircle2
-                        className="w-6 h-6"
-                        style={{ color: winningTeam.color }}
-                      />
-                      <span
-                        className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-900/90 border"
-                        style={{
-                          borderColor: winningTeam.color,
-                          color: winningTeam.color,
-                        }}
-                      >
-                        {winningTeam.name}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <MinusCircle className="w-6 h-6 text-slate-600" />
-                      <span className="text-[11px] font-mono uppercase tracking-widest text-slate-600">
-                        {'PASSED'}
-                      </span>
-                    </>
-                  )}
-                </div>
-              )}
-            </motion.button>
-          );
-        })
-      )}
+              </motion.button>
+            );
+          })
+        )}
+      </motion.div>
     </div>
   );
 };

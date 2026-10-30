@@ -6,7 +6,7 @@ import { AdjudicatorPanel } from './AdjudicatorPanel';
 import { TeamManagerPanel } from './TeamManagerPanel';
 import { SoundboardDeck } from './SoundboardDeck';
 import { PackEditorModal } from '../editor/PackEditorModal';
-import { ExternalLink, FileJson, Terminal } from 'lucide-react';
+import { ExternalLink, FileJson } from 'lucide-react';
 
 const HOTKEY_MAP: Record<string, SoundEffectKey> = {
   '1': 'intro_theme',
@@ -68,88 +68,140 @@ export const HostView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
-      {/* Top Operator Navigation Bar */}
-      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 px-6 py-3 bg-slate-900/95 border-b border-slate-800 backdrop-blur">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-cyan-500/10 border border-cyan-500/40 text-cyan-400">
-            <Terminal className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="font-black text-sm md:text-base uppercase tracking-wider text-white">
-              TURING JEOPARDY // HOST OPERATOR CONSOLE
-            </h1>
-            <p className="text-xs font-mono text-slate-400">
-              Active Pack: <span className="text-cyan-300">{pack.title}</span>
-            </p>
+    /*
+     * Strict h-screen non-scrolling layout — 2-column studio switcher.
+     * Left col-7: Mini board mirror (top) + Active Clue/Answer (bottom, always visible).
+     * Right col-5: 2-line team adjudication cards (scrollable) + SFX deck (pinned).
+     * Top strip: compact 44px utility bar.
+     */
+    <div
+      className="w-screen h-screen overflow-hidden flex flex-col"
+      style={{
+        background: 'var(--color-host-canvas)',
+        fontFamily: 'var(--font-display)',
+        color: '#F1F5F9',
+      }}
+    >
+      {/* ── Top Utility Strip (44px, single compact bar) ── */}
+      <header
+        className="shrink-0 flex items-center justify-between px-4 gap-3"
+        style={{
+          height: '44px',
+          background: 'var(--color-host-panel)',
+          borderBottom: '1px solid var(--color-host-hairline)',
+        }}
+      >
+        {/* Left: Pack name + round segmented tabs */}
+        <div className="flex items-center gap-3 min-w-0">
+          <span
+            className="text-xs font-bold uppercase tracking-wider truncate max-w-[200px]"
+            style={{ color: '#94A3B8', fontFamily: 'var(--font-mono)' }}
+            title={pack.title}
+          >
+            {pack.title}
+          </span>
+
+          {/* Round Selector — segmented tab strip */}
+          <div
+            className="flex items-center rounded p-0.5 gap-0.5"
+            style={{
+              background: 'var(--color-host-canvas)',
+              border: '1px solid var(--color-host-hairline)',
+            }}
+          >
+            {(['round1', 'round2', 'final'] as const).map((r) => {
+              const labels: Record<string, string> = {
+                round1: 'Round 1',
+                round2: 'Round 2',
+                final: 'Final',
+              };
+              if (r === 'round2' && (!pack.round2 || pack.round2.length === 0)) return null;
+              const active = currentRound === r;
+              return (
+                <button
+                  key={r}
+                  onClick={() => setRound(r)}
+                  className="px-2.5 py-0.5 rounded text-xs font-bold transition-colors"
+                  style={{
+                    fontFamily: 'var(--font-mono)',
+                    background: active
+                      ? r === 'final'
+                        ? 'var(--color-daily-double)'
+                        : '#3730A3'
+                      : 'transparent',
+                    color: active ? (r === 'final' ? '#000' : '#fff') : '#64748B',
+                  }}
+                >
+                  {labels[r]}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Round Switcher & Stage Launcher */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center bg-slate-950 p-1 rounded-lg border border-slate-800">
-            <button
-              onClick={() => setRound('round1')}
-              className={`px-3 py-1 rounded text-xs font-mono font-bold transition ${
-                currentRound === 'round1'
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Round 1
-            </button>
-            {pack.round2 && pack.round2.length > 0 && (
-              <button
-                onClick={() => setRound('round2')}
-                className={`px-3 py-1 rounded text-xs font-mono font-bold transition ${
-                  currentRound === 'round2'
-                    ? 'bg-indigo-600 text-white'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Round 2
-              </button>
-            )}
-            <button
-              onClick={() => setRound('final')}
-              className={`px-3 py-1 rounded text-xs font-mono font-bold transition ${
-                currentRound === 'final'
-                  ? 'bg-amber-500 text-slate-950'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Final Jeopardy
-            </button>
-          </div>
-
+        {/* Right: Load/Edit Pack + Launch Stage */}
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => setIsEditorOpen(true)}
-            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-bold transition-colors"
+            style={{
+              background: 'var(--color-neutral-btn)',
+              color: '#CBD5E1',
+              border: '1px solid var(--color-host-hairline)',
+            }}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.background = 'var(--color-neutral-btn-hover)')
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.background = 'var(--color-neutral-btn)')
+            }
           >
-            <FileJson className="w-4 h-4 text-amber-400" /> Pack Editor / Load JSON
+            <FileJson className="w-3.5 h-3.5" style={{ color: 'var(--color-daily-double)' }} />
+            Load / Edit Pack
           </button>
 
           <button
             onClick={openProjectorWindow}
-            className="px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_20px_rgba(6,182,212,0.35)] transition"
+            className="flex items-center gap-1.5 px-3 py-1 rounded text-xs font-black uppercase tracking-wider transition-colors"
+            style={{ background: '#3730A3', color: '#fff', border: '1px solid #4338CA' }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = '#4338CA')}
+            onMouseLeave={(e) => (e.currentTarget.style.background = '#3730A3')}
           >
-            <ExternalLink className="w-4 h-4" /> Launch Projector (/stage)
+            <ExternalLink className="w-3.5 h-3.5" />
+            Launch Stage
           </button>
         </div>
       </header>
 
-      {/* Main Operator Dashboard Grid */}
-      <main className="flex-1 max-w-[1600px] w-full mx-auto p-4 md:p-6 flex flex-col gap-4">
-        {/* Top Row: Active Clue Adjudicator */}
-        <AdjudicatorPanel />
+      {/* ── Main 2-Column Dashboard (fills all remaining height) ── */}
+      <main
+        className="flex-1 grid min-h-0 gap-3 p-3"
+        style={{ gridTemplateColumns: '7fr 5fr' }}
+      >
+        {/* ── LEFT COLUMN (col-7): Board Mirror + Active Clue Monitor ── */}
+        <div className="flex flex-col gap-3 min-h-0 overflow-hidden">
+          {/* Top Half: Mini Board Matrix (compact, no grow) */}
+          <div className="shrink-0">
+            <MiniGridMirror />
+          </div>
 
-        {/* Middle Row: Mini-Grid Board Mirror */}
-        <MiniGridMirror />
+          {/* Bottom Half: Active Clue + Secret Answer — ALWAYS VISIBLE */}
+          <div className="flex-1 min-h-0 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+            <AdjudicatorPanel />
+          </div>
+        </div>
 
-        {/* Bottom Split: Team Score Manager & 1-8 Hotkey SFX Soundboard */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <TeamManagerPanel />
-          <SoundboardDeck />
+        {/* ── RIGHT COLUMN (col-5): Team Cards + SFX Deck ── */}
+        <div className="flex flex-col gap-3 min-h-0 overflow-hidden">
+          {/* Team Adjudication Cards (scrollable when many teams) */}
+          <div className="flex-1 min-h-0 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+            <TeamManagerPanel />
+          </div>
+
+          {/* Compact SFX Deck pinned to bottom */}
+          <div className="shrink-0">
+            <SoundboardDeck />
+          </div>
         </div>
       </main>
 
