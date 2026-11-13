@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
 import { Trophy, Lock, Sparkles } from 'lucide-react';
 
@@ -7,88 +7,160 @@ export const FinalJeopardyStage: React.FC = () => {
   const pack = useGameStore((state) => state.pack);
   const finalPhase = useGameStore((state) => state.finalPhase);
   const fj = pack.finalJeopardy;
+  const isPreClue = !finalPhase || finalPhase === 'CATEGORY' || finalPhase === 'WAGER';
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-8 max-w-6xl mx-auto w-full text-center select-none">
-      <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/50 text-amber-300 text-sm uppercase tracking-widest mb-4">
-        <Trophy className="w-4 h-4 shrink-0" />
-        <span>FINAL JEOPARDY ROUND</span>
-      </div>
-
-      {/* Category Header */}
-      <motion.div
-        initial={{ y: -20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        className="w-full p-6 rounded-2xl bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-950 border-2 border-cyan-400/50 shadow-[0_0_40px_rgba(6,182,212,0.2)] mb-8"
-      >
-        <span className="text-xs uppercase tracking-widest text-cyan-400 block mb-1">
-          FINAL CATEGORY
-        </span>
-        <h1 className="font-black text-3xl md:text-5xl text-white uppercase tracking-wider">
-          {fj.categoryTitle}
-        </h1>
-      </motion.div>
-
-      {/* Phase-Specific Stage Content */}
-      <div className="flex-1 w-full flex flex-col items-center justify-center">
-        {(!finalPhase || finalPhase === 'CATEGORY' || finalPhase === 'WAGER') && (
+    <div className="flex-1 w-full h-full flex flex-col justify-between p-6 max-w-6xl mx-auto select-none min-h-0">
+      <AnimatePresence mode="wait">
+        {isPreClue ? (
           <motion.div
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="flex flex-col items-center p-10 rounded-3xl border border-slate-800 bg-slate-900/60 max-w-xl"
+            key="pre-clue"
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.98 }}
+            className="flex-1 flex flex-col items-center justify-center gap-6 min-h-0"
           >
-            <Lock className="w-16 h-16 text-amber-400 mb-4 animate-pulse" />
-            <h2 className="text-2xl md:text-3xl font-bold text-slate-200">
-              {finalPhase === 'WAGER'
-                ? 'Teams: Lock In Your Final Wagers Now!'
-                : 'Prepare for the Final Clue'}
-            </h2>
-            <p className="text-slate-400 mt-2 text-base">
-              Wagers must be between 0 and your current total score.
-            </p>
+            <div
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-md"
+              style={{ background: 'rgba(255,208,38,0.1)', border: '1px solid rgba(255,208,38,0.4)' }}
+            >
+              <Trophy className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />
+              <span className="text-xs font-black uppercase tracking-widest text-[var(--color-gold)]">
+                Final Jeopardy Round
+              </span>
+            </div>
+
+            <div
+              className="w-full p-8 rounded-md text-center"
+              style={{
+                background: 'var(--color-cat-header)',
+                border: '2px solid var(--color-cat-border)',
+                borderBottom: '4px solid var(--color-cat-border)',
+              }}
+            >
+              <span className="text-xs font-extrabold uppercase tracking-widest block mb-2 text-[var(--color-gold)]">
+                Final Category
+              </span>
+              <h1 className="font-black text-3xl md:text-5xl text-white uppercase tracking-wider leading-tight">
+                {fj.categoryTitle}
+              </h1>
+            </div>
+
+            <div
+              className="flex flex-col items-center justify-center p-8 rounded-md max-w-xl w-full"
+              style={{ background: 'var(--color-tile-active)', border: '2px solid var(--color-tile-border)' }}
+            >
+              <Lock className="w-12 h-12 mb-3 animate-pulse" style={{ color: 'var(--color-gold)' }} />
+              <h2 className="text-xl md:text-2xl font-black text-white text-center leading-snug uppercase tracking-wide">
+                {finalPhase === 'WAGER' ? 'Lock In Your Final Wagers' : 'Prepare For Final Jeopardy'}
+              </h2>
+              <p className="mt-2 text-sm text-slate-300 text-center">
+                Wagers must be between 0 and your current score.
+              </p>
+            </div>
           </motion.div>
-        )}
-
-        {(finalPhase === 'CLUE_THINK' || finalPhase === 'REVEAL') && (
+        ) : (
           <motion.div
-            initial={{ scale: 0.92, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="w-full flex flex-col items-center gap-6"
+            key="clue-active"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="flex-1 flex flex-col justify-between items-center w-full min-h-0 py-2 gap-4"
           >
-            <p className="font-bold text-slate-100 text-3xl md:text-5xl leading-snug max-w-5xl">
-              {fj.clueText}
-            </p>
-
-            {fj.codeSnippet && (
-              <pre className="w-full max-w-4xl text-left bg-slate-900 border-2 border-cyan-500/40 rounded-2xl p-6 font-mono text-2xl text-emerald-300">
-                <code>{fj.codeSnippet}</code>
-              </pre>
-            )}
-
-            {finalPhase === 'CLUE_THINK' && (
-              <div className="mt-4 flex items-center gap-2 px-5 py-2 rounded-full bg-cyan-500/20 border border-cyan-400 text-cyan-300 text-lg animate-pulse">
-                <Sparkles className="w-5 h-5" />
-                <span>30 SECONDS — WRITE YOUR FINAL RESPONSE</span>
-              </div>
-            )}
-
-            {finalPhase === 'REVEAL' && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="w-full max-w-4xl mt-4 p-6 rounded-2xl bg-emerald-950/90 border-2 border-emerald-400 shadow-[0_0_40px_rgba(16,185,129,0.3)]"
-              >
-                <span className="text-xs uppercase tracking-widest text-emerald-400 block">
-                  FINAL JEOPARDY ANSWER
+            {/* Top Compact Category Bar */}
+            <div
+              className="w-full py-2.5 px-6 rounded-md flex items-center justify-between shrink-0"
+              style={{
+                background: 'var(--color-cat-header)',
+                border: '1px solid var(--color-cat-border)',
+                borderBottom: '2px solid var(--color-cat-border)',
+              }}
+            >
+              <div className="flex items-center gap-2">
+                <Trophy className="w-4 h-4 shrink-0" style={{ color: 'var(--color-gold)' }} />
+                <span className="text-xs font-black uppercase tracking-widest text-[var(--color-gold)]">
+                  Final Jeopardy
                 </span>
-                <p className="text-3xl md:text-4xl font-black text-white mt-1">
-                  {fj.answerText}
-                </p>
-              </motion.div>
-            )}
+              </div>
+              <span className="text-sm md:text-base font-extrabold text-white uppercase tracking-wider truncate">
+                {fj.categoryTitle}
+              </span>
+            </div>
+
+            {/* Clue Reading Area */}
+            <div className="flex-1 flex flex-col items-center justify-center w-full px-4 min-h-0">
+              <p
+                className="font-bold text-white text-center leading-[1.25]"
+                style={{
+                  fontFamily: 'var(--font-clue)',
+                  fontSize: 'clamp(1.85rem, 3.6vw, 3.35rem)',
+                  maxWidth: '42ch',
+                }}
+              >
+                {fj.clueText}
+              </p>
+
+              {fj.codeSnippet && (
+                <pre
+                  className="w-full max-w-3xl mt-4 text-left rounded-md p-4 font-mono text-lg md:text-xl overflow-x-auto"
+                  style={{
+                    background: 'var(--color-studio-black)',
+                    border: '2px solid var(--color-tile-border)',
+                    color: '#6EE7B7',
+                  }}
+                >
+                  <code>{fj.codeSnippet}</code>
+                </pre>
+              )}
+            </div>
+
+            {/* Bottom Status / Answer Area */}
+            <div className="shrink-0 w-full flex items-center justify-center pb-2">
+              {finalPhase === 'CLUE_THINK' && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex items-center gap-3 px-6 py-2.5 rounded-md"
+                  style={{
+                    background: 'var(--color-cat-header)',
+                    border: '2px solid var(--color-gold)',
+                    color: 'var(--color-gold)',
+                  }}
+                >
+                  <Sparkles className="w-5 h-5 animate-pulse" />
+                  <span className="text-sm md:text-base font-black uppercase tracking-wider">
+                    30 Seconds — Write Your Final Response
+                  </span>
+                </motion.div>
+              )}
+
+              {finalPhase === 'REVEAL' && (
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, ease: 'easeOut' }}
+                  className="w-full max-w-4xl p-5 md:p-6 rounded-md text-center"
+                  style={{
+                    background: 'var(--color-clue-modal)',
+                    border: '2px solid var(--color-gold)',
+                    boxShadow: '0 8px 32px rgba(0, 0, 0, 0.75)',
+                  }}
+                >
+                  <span
+                    className="text-xs md:text-sm font-black uppercase tracking-widest block mb-1 text-[var(--color-gold)]"
+                    style={{ filter: 'drop-shadow(0 2px 0 rgba(0,0,0,0.85))' }}
+                  >
+                    Correct Response
+                  </span>
+                  <p className="text-2xl md:text-4xl font-black text-white uppercase tracking-wide">
+                    {fj.answerText}
+                  </p>
+                </motion.div>
+              )}
+            </div>
           </motion.div>
         )}
-      </div>
+      </AnimatePresence>
     </div>
   );
 };
