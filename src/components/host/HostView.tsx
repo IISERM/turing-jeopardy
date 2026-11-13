@@ -176,22 +176,20 @@ export const HostView: React.FC = () => {
       {/* ── Main 2-Column Dashboard (fills all remaining height) ── */}
       <main
         className="flex-1 grid min-h-0 gap-3 p-3"
-        style={{ gridTemplateColumns: '7fr 5fr' }}
+        style={{ gridTemplateColumns: '3fr 2fr' }}
       >
-        {/* ── LEFT COLUMN (col-7): Board Mirror + Active Clue Monitor ── */}
-        <div className="flex flex-col gap-3 min-h-0 overflow-hidden">
-          {/* Top Half: Mini Board Matrix (compact, no grow) */}
-          <div className="shrink-0">
-            <MiniGridMirror />
-          </div>
+        {/* ── LEFT COLUMN: Board Mirror (auto height) + Adjudicator (fills rest) ── */}
+        <div className="grid min-h-0 gap-3" style={{ gridTemplateRows: 'auto 1fr' }}>
+          {/* Top: Mini Board Matrix */}
+          <MiniGridMirror />
 
-          {/* Bottom Half: Active Clue + Secret Answer — ALWAYS VISIBLE */}
-          <div className="flex-1 min-h-0 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+          {/* Bottom: Active Clue + Secret Answer — scrollable, fills leftover height */}
+          <div className="min-h-0 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
             <AdjudicatorPanel />
           </div>
         </div>
 
-        {/* ── RIGHT COLUMN (col-5): Team Cards + SFX Deck ── */}
+        {/* ── RIGHT COLUMN: Team Cards + SFX Deck ── */}
         <div className="flex flex-col gap-3 min-h-0 overflow-hidden">
           {/* Team Adjudication Cards (scrollable when many teams) */}
           <div className="flex-1 min-h-0 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
