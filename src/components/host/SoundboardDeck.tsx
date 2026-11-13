@@ -81,9 +81,12 @@ export const SoundboardDeck: React.FC = () => {
             max={1}
             step={0.05}
             value={isMuted ? 0 : masterVolume}
-            onChange={(e) => setAudioConfig(parseFloat(e.target.value), false)}
+            onChange={(e) => {
+              const val = parseFloat(e.target.value);
+              setAudioConfig(val, val <= 0.01);
+            }}
             className="w-24 cursor-pointer accent-blue-400"
-            title={`Volume: ${Math.round(masterVolume * 100)}%`}
+            title={`Volume: ${Math.round((isMuted ? 0 : masterVolume) * 100)}%`}
           />
         </div>
       </div>

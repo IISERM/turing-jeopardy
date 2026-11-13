@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
+import { AnsweredTile } from './AnsweredTile';
 
 /** Stagger variant for the board fill cascade (2.1) */
 const containerVariants = {
@@ -20,6 +21,7 @@ export const BoardGrid: React.FC = () => {
     revealedCategoryCount,
     answeredClueIds,
     selectClue,
+    teams,
   } = useGameStore();
 
   const [flashingId, setFlashingId] = useState<string | null>(null);
@@ -43,6 +45,7 @@ export const BoardGrid: React.FC = () => {
         gridTemplateColumns: `repeat(${colCount}, minmax(0, 1fr))`,
         gridTemplateRows: 'minmax(72px, 1.1fr) repeat(5, minmax(0, 1fr))',
         background: 'var(--color-studio-black)',
+        perspective: 1200,
       }}
     >
       {/* ── Row 1: Category Header Tiles ── */}
@@ -102,20 +105,13 @@ export const BoardGrid: React.FC = () => {
               />
             );
 
-            const isAnswered = !!answeredClueIds[clue.id];
+            const answeredBy = answeredClueIds[clue.id];
+            const isAnswered = !!answeredBy;
             const isFlashing = flashingId === clue.id;
 
             if (isAnswered) {
-              return (
-                <div
-                  key={clue.id}
-                  className="rounded-md"
-                  style={{
-                    background: 'var(--color-tile-answered)',
-                    border: '1px solid rgba(255,255,255,0.04)',
-                  }}
-                />
-              );
+              const winner = teams.find((t) => t.id === answeredBy);
+              return <AnsweredTile key={clue.id} clueId={clue.id} winner={winner} />;
             }
 
             return (

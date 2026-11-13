@@ -259,8 +259,10 @@ export const useGameStore = create<GameState & GameActions>()(
         },
 
         setAudioConfig: (masterVolume, isMuted) => {
-          soundManager.setVolume(masterVolume, isMuted);
-          broadcastState({ masterVolume, isMuted });
+          const clamped = Math.max(0, Math.min(1, masterVolume));
+          const muted = isMuted || clamped <= 0.01;
+          soundManager.setVolume(clamped, muted);
+          broadcastState({ masterVolume: clamped, isMuted: muted });
         },
 
         resetGame: () => {
@@ -275,12 +277,29 @@ export const useGameStore = create<GameState & GameActions>()(
           });
         },
 
-        applyExternalSync: (partial) => set(partial),
+        applyExternalSync: (partial) => {
+          set(partial);
+          if (partial.masterVolume !== undefined || partial.isMuted !== undefined) {
+            const current = get();
+            soundManager.setVolume(current.masterVolume, current.isMuted);
+          }
+        },
       };
     },
-    { name: 'turing-jeopardy-storage' }
+    {
+      name: 'turing-jeopardy-storage',
+      onRehydrateStorage: () => (state) => {
+        if (state) {
+          soundManager.setVolume(state.masterVolume, state.isMuted);
+        }
+      },
+    }
   )
 );
+
+// Initial sync for audio config
+const initialAudio = useGameStore.getState();
+soundManager.setVolume(initialAudio.masterVolume, initialAudio.isMuted);
 
 if (channel) {
   channel.onmessage = (event: MessageEvent<SyncMessage>) => {
