@@ -5,11 +5,11 @@ import { useGameStore } from '../../store/useGameStore';
 /** Stagger variant for the board fill cascade (2.1) */
 const containerVariants = {
   hidden: {},
-  visible: { transition: { staggerChildren: 0.03 } },
+  visible: { transition: { staggerChildren: 0.02 } },
 };
 
 const tileVariants = {
-  hidden: { scale: 0.85, opacity: 0 },
+  hidden: { scale: 1, opacity: 0 },
   visible: { scale: 1, opacity: 1, transition: { type: 'spring', stiffness: 300, damping: 24 } },
 };
 
@@ -74,7 +74,7 @@ export const BoardGrid: React.FC = () => {
             ) : (
               <span
                 className="text-xs uppercase tracking-widest"
-                style={{ fontFamily: 'var(--font-mono)', color: '#2A3050' }}
+                style={{ fontFamily: 'var(--font-display)', color: '#2A3050' }}
               >
                 {`CAT 0${idx + 1}`}
               </span>

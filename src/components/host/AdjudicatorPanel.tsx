@@ -54,7 +54,7 @@ export const AdjudicatorPanel: React.FC = () => {
           className="flex flex-wrap items-center justify-between gap-2 pb-3"
           style={{ borderBottom: '1px solid var(--color-host-hairline)' }}
         >
-          <div className="flex items-center gap-2 font-mono font-bold text-sm" style={{ color: 'var(--color-daily-double)' }}>
+          <div className="flex items-center gap-2 font-bold text-sm" style={{ color: 'var(--color-daily-double)' }}>
             <Trophy className="w-4 h-4" /> FINAL JEOPARDY CONTROLS
           </div>
           <div className="flex items-center gap-1.5">
@@ -62,7 +62,7 @@ export const AdjudicatorPanel: React.FC = () => {
               <button
                 key={ph}
                 onClick={() => setFinalPhase(ph)}
-                className={`px-2.5 py-1 rounded text-xs font-mono font-bold border transition ${
+                className={`px-2.5 py-1 rounded text-xs font-bold border transition ${
                   finalPhase === ph
                     ? 'bg-amber-500 text-slate-950 border-amber-300'
                     : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
@@ -79,14 +79,14 @@ export const AdjudicatorPanel: React.FC = () => {
           style={{ background: 'var(--color-host-canvas)', border: '1px solid var(--color-host-hairline)' }}
         >
           <div>
-            <span className="text-[10px] font-mono uppercase text-slate-400">FINAL CLUE</span>
+            <span className="text-[10px] uppercase text-slate-400">FINAL CLUE</span>
             <p className="text-sm font-semibold text-slate-100 mt-0.5">{fj.clueText}</p>
           </div>
           <div
             className="border-l pl-3"
             style={{ borderColor: 'var(--color-host-hairline)' }}
           >
-            <span className="text-[10px] font-mono uppercase text-emerald-400">SECRET ANSWER</span>
+            <span className="text-[10px] uppercase text-emerald-400">SECRET ANSWER</span>
             <p className="text-base font-black text-emerald-300 mt-0.5">{fj.answerText}</p>
           </div>
         </div>
@@ -104,7 +104,7 @@ export const AdjudicatorPanel: React.FC = () => {
                   <span className="font-bold text-xs truncate" style={{ color: t.color }}>
                     {t.name}
                   </span>
-                  <span className="font-mono text-xs text-slate-300">{t.score} pts</span>
+                  <span className="text-xs text-slate-300">{t.score} pts</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <input
@@ -112,7 +112,7 @@ export const AdjudicatorPanel: React.FC = () => {
                     value={wager}
                     onChange={(e) => updateTeam(t.id, { finalWager: Math.max(0, Number(e.target.value)) })}
                     placeholder="Wager"
-                    className="w-full px-2 py-1 rounded text-xs font-mono focus:outline-none"
+                    className="w-full px-2 py-1 rounded text-xs focus:outline-none"
                   style={{
                     background: 'var(--color-host-panel)',
                     border: '1px solid var(--color-host-hairline)',
@@ -156,7 +156,7 @@ export const AdjudicatorPanel: React.FC = () => {
         <div>
           <h3
             className="text-sm font-bold uppercase"
-            style={{ color: '#E2E8F0', fontFamily: 'var(--font-mono)' }}
+            style={{ color: '#E2E8F0', fontFamily: 'var(--font-display)' }}
           >
             NO ACTIVE CLUE
           </h3>
@@ -165,7 +165,7 @@ export const AdjudicatorPanel: React.FC = () => {
           </p>
         </div>
         <span
-          className="text-xs font-mono px-3 py-1 rounded"
+          className="text-xs px-3 py-1 rounded"
           style={{
             background: 'var(--color-host-canvas)',
             border: '1px solid var(--color-host-hairline)',
@@ -197,7 +197,7 @@ export const AdjudicatorPanel: React.FC = () => {
       >
         <div className="flex items-center gap-2">
           <span
-            className="px-2 py-0.5 rounded font-mono text-xs font-bold"
+            className="px-2 py-0.5 rounded text-xs font-bold"
             style={{
               background: 'var(--color-tile-active)',
               border: '1px solid var(--color-tile-border)',
@@ -208,7 +208,7 @@ export const AdjudicatorPanel: React.FC = () => {
           </span>
           {clue.isDailyDouble && (
             <span
-              className="px-2 py-0.5 rounded font-mono text-xs font-bold flex items-center gap-1"
+              className="px-2 py-0.5 rounded text-xs font-bold flex items-center gap-1"
               style={{
                 background: 'rgba(245,158,11,0.15)',
                 border: '1px solid var(--color-daily-double)',
@@ -224,7 +224,7 @@ export const AdjudicatorPanel: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => startTimer(5)}
-            className="px-2.5 py-1 rounded text-xs font-mono transition-colors"
+            className="px-2.5 py-1 rounded text-xs transition-colors"
             style={{
               background: 'var(--color-neutral-btn)',
               border: '1px solid var(--color-host-hairline)',
@@ -237,7 +237,7 @@ export const AdjudicatorPanel: React.FC = () => {
           </button>
           <button
             onClick={() => startTimer(10)}
-            className="px-2.5 py-1 rounded text-xs font-mono transition-colors"
+            className="px-2.5 py-1 rounded text-xs transition-colors"
             style={{
               background: 'var(--color-neutral-btn)',
               border: '1px solid var(--color-host-hairline)',
@@ -250,7 +250,7 @@ export const AdjudicatorPanel: React.FC = () => {
           </button>
           <button
             onClick={toggleTimer}
-            className="px-2.5 py-1 rounded text-xs font-mono font-bold flex items-center gap-1 transition-colors"
+            className="px-2.5 py-1 rounded text-xs font-bold flex items-center gap-1 transition-colors"
             style={{
               background: timerRunning ? 'rgba(245,158,11,0.2)' : 'var(--color-tile-active)',
               border: `1px solid ${timerRunning ? 'var(--color-daily-double)' : 'var(--color-tile-border)'}`,
@@ -317,7 +317,7 @@ export const AdjudicatorPanel: React.FC = () => {
           }}
         >
           <div className="text-xs text-amber-200">
-            <strong className="uppercase font-mono">DAILY DOUBLE WAGER LOCK:</strong> Stage is showing
+            <strong className="uppercase">DAILY DOUBLE WAGER LOCK:</strong> Stage is showing
             the DD Banner for{' '}
             <span className="font-bold underline">{controlTeam?.name || 'Active Team'}</span>. Enter
             their wager to reveal the clue text:
@@ -329,7 +329,7 @@ export const AdjudicatorPanel: React.FC = () => {
               min={100}
               value={wagerInput}
               onChange={(e) => setWagerInput(e.target.value)}
-              className="w-28 px-3 py-1.5 rounded bg-slate-950 border border-amber-400 font-mono font-bold text-amber-300 text-sm"
+              className="w-28 px-3 py-1.5 rounded bg-slate-950 border border-amber-400 font-bold text-amber-300 text-sm"
             />
             <button
               onClick={() => setDailyDoubleWager(Math.max(0, Number(wagerInput) || clue.points))}
@@ -347,7 +347,7 @@ export const AdjudicatorPanel: React.FC = () => {
           className="p-3 rounded-lg"
           style={{ background: 'var(--color-host-canvas)', border: '1px solid var(--color-host-hairline)' }}
         >
-          <span className="text-[10px] font-mono uppercase tracking-widest block mb-1" style={{ color: '#475569' }}>
+          <span className="text-[10px] uppercase tracking-widest block mb-1" style={{ color: '#475569' }}>
             CLUE ON PROJECTOR
           </span>
           <p className="text-base font-bold leading-snug" style={{ color: '#E2E8F0' }}>{clue.clueText}</p>
@@ -373,7 +373,7 @@ export const AdjudicatorPanel: React.FC = () => {
           }}
         >
           <div>
-            <span className="text-[10px] font-mono uppercase tracking-widest block mb-1" style={{ color: 'var(--color-award)' }}>
+            <span className="text-[10px] uppercase tracking-widest block mb-1" style={{ color: 'var(--color-award)' }}>
               SECRET HOST ANSWER (PRIVATE)
             </span>
             <p className="text-xl md:text-2xl font-black tracking-wide" style={{ color: 'var(--color-award)' }}>
@@ -409,8 +409,8 @@ export const AdjudicatorPanel: React.FC = () => {
                   {team.name}
                 </span>
                 <span
-                  className="font-mono text-xs tabular-nums"
-                  style={{ color: '#94A3B8', fontFamily: 'var(--font-mono)' }}
+                  className="text-xs tabular-nums"
+                  style={{ color: '#94A3B8', fontFamily: 'var(--font-display)' }}
                 >
                   {team.score}
                 </span>

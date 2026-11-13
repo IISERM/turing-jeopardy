@@ -41,7 +41,7 @@ export const SoundboardDeck: React.FC = () => {
           <Music className="w-4 h-4" style={{ color: '#60A5FA' }} />
           <h3
             className="text-xs font-bold uppercase tracking-wider"
-            style={{ color: '#60A5FA', fontFamily: 'var(--font-mono)' }}
+            style={{ color: '#60A5FA', fontFamily: 'var(--font-display)' }}
           >
             SFX Soundboard
           </h3>
@@ -116,7 +116,7 @@ export const SoundboardDeck: React.FC = () => {
                 background: 'var(--color-host-panel)',
                 border: '1px solid var(--color-host-hairline)',
                 color: '#64748B',
-                fontFamily: 'var(--font-mono)',
+                fontFamily: 'var(--font-display)',
               }}
             >
               {pad.hotkey}

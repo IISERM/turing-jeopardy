@@ -76,7 +76,7 @@ export const PackEditorModal: React.FC<Props> = ({ onClose }) => {
             <h2 className="font-black text-base uppercase tracking-wider text-cyan-300">
               TURING PACK EDITOR & JSON LOADER
             </h2>
-            {statusMsg && <p className="text-xs font-mono text-emerald-400 mt-0.5">{statusMsg}</p>}
+            {statusMsg && <p className="text-xs text-emerald-400 mt-0.5">{statusMsg}</p>}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -120,7 +120,7 @@ export const PackEditorModal: React.FC<Props> = ({ onClose }) => {
           {/* Pack Title & Final Jeopardy Metadata */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-950 p-4 rounded-xl border border-slate-800">
             <div>
-              <label className="text-[10px] font-mono uppercase text-slate-400">PACK TITLE</label>
+              <label className="text-[10px] uppercase text-slate-400">PACK TITLE</label>
               <input
                 value={draft.title}
                 onChange={(e) => setDraft({ ...draft, title: e.target.value })}
@@ -128,7 +128,7 @@ export const PackEditorModal: React.FC<Props> = ({ onClose }) => {
               />
             </div>
             <div>
-              <label className="text-[10px] font-mono uppercase text-amber-400">FINAL JEOPARDY CATEGORY</label>
+              <label className="text-[10px] uppercase text-amber-400">FINAL JEOPARDY CATEGORY</label>
               <input
                 value={draft.finalJeopardy.categoryTitle}
                 onChange={(e) =>
@@ -138,7 +138,7 @@ export const PackEditorModal: React.FC<Props> = ({ onClose }) => {
               />
             </div>
             <div>
-              <label className="text-[10px] font-mono uppercase text-emerald-400">FINAL JEOPARDY ANSWER</label>
+              <label className="text-[10px] uppercase text-emerald-400">FINAL JEOPARDY ANSWER</label>
               <input
                 value={draft.finalJeopardy.answerText}
                 onChange={(e) =>
@@ -170,7 +170,7 @@ export const PackEditorModal: React.FC<Props> = ({ onClose }) => {
           {currentCat && (
             <div className="space-y-3">
               <div className="flex items-center gap-3">
-                <span className="text-xs font-mono text-cyan-400 uppercase">Category Title:</span>
+                <span className="text-xs text-cyan-400 uppercase">Category Title:</span>
                 <input
                   value={currentCat.title}
                   onChange={(e) => updateCategoryTitle(e.target.value)}
@@ -185,8 +185,8 @@ export const PackEditorModal: React.FC<Props> = ({ onClose }) => {
                     className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 p-3 rounded-xl bg-slate-950 border border-slate-800 items-start"
                   >
                     <div className="lg:col-span-2 flex lg:flex-col items-center lg:items-start justify-between gap-2">
-                      <span className="font-mono font-black text-lg text-amber-400">{clue.points} PTS</span>
-                      <label className="flex items-center gap-1.5 text-xs font-mono text-amber-300 cursor-pointer">
+                      <span className="font-black text-lg text-amber-400">{clue.points} PTS</span>
+                      <label className="flex items-center gap-1.5 text-xs text-amber-300 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={!!clue.isDailyDouble}
@@ -198,7 +198,7 @@ export const PackEditorModal: React.FC<Props> = ({ onClose }) => {
                     </div>
 
                     <div className="lg:col-span-4">
-                      <label className="text-[10px] font-mono text-slate-400">CLUE TEXT</label>
+                      <label className="text-[10px] text-slate-400">CLUE TEXT</label>
                       <textarea
                         rows={2}
                         value={clue.clueText}
@@ -208,7 +208,7 @@ export const PackEditorModal: React.FC<Props> = ({ onClose }) => {
                     </div>
 
                     <div className="lg:col-span-3">
-                      <label className="text-[10px] font-mono text-emerald-400">SECRET ANSWER</label>
+                      <label className="text-[10px] text-emerald-400">SECRET ANSWER</label>
                       <textarea
                         rows={2}
                         value={clue.answerText}

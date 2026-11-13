@@ -33,7 +33,7 @@ export const AnimatedScore: React.FC<AnimatedScoreProps> = ({ value, isNegative 
     <motion.span
       className="font-black tabular-nums leading-none"
       style={{
-        fontFamily: 'var(--font-mono)',
+        fontFamily: 'var(--font-display)',
         fontSize: 'clamp(1.25rem, 2.5vw, 1.75rem)',
         color: isNegative ? '#FB7185' : '#FFFFFF',
       }}

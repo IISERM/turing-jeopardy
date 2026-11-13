@@ -54,11 +54,11 @@ export const TeamManagerPanel: React.FC = () => {
           <Users className="w-4 h-4" style={{ color: '#60A5FA' }} />
           <h3
             className="text-xs font-bold uppercase tracking-wider"
-            style={{ color: '#60A5FA', fontFamily: 'var(--font-mono)' }}
+            style={{ color: '#60A5FA', fontFamily: 'var(--font-display)' }}
           >
             Teams &amp; Score Override
           </h3>
-          <span className="text-xs" style={{ color: '#475569', fontFamily: 'var(--font-mono)' }}>
+          <span className="text-xs" style={{ color: '#475569', fontFamily: 'var(--font-display)' }}>
             ({teams.length}/8)
           </span>
         </div>
@@ -67,7 +67,7 @@ export const TeamManagerPanel: React.FC = () => {
         {!confirmReset ? (
           <button
             onClick={() => setConfirmReset(true)}
-            className="flex items-center gap-1 px-2.5 py-1 rounded text-xs font-mono transition-colors"
+            className="flex items-center gap-1 px-2.5 py-1 rounded text-xs transition-colors"
             style={{
               background: 'var(--color-neutral-btn)',
               color: '#94A3B8',
@@ -81,7 +81,7 @@ export const TeamManagerPanel: React.FC = () => {
           </button>
         ) : (
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-mono" style={{ color: '#FDA4AF' }}>Confirm reset?</span>
+            <span className="text-xs" style={{ color: '#FDA4AF' }}>Confirm reset?</span>
             <button
               onClick={() => { resetGame(); setConfirmReset(false); }}
               className="px-2 py-0.5 rounded text-white text-xs font-bold"
@@ -154,7 +154,7 @@ export const TeamManagerPanel: React.FC = () => {
                 <span
                   className="shrink-0 text-base font-black tabular-nums"
                   style={{
-                    fontFamily: 'var(--font-mono)',
+                    fontFamily: 'var(--font-display)',
                     color: team.score < 0 ? '#FB7185' : '#F1F5F9',
                     minWidth: '4rem',
                     textAlign: 'right',
@@ -201,7 +201,7 @@ export const TeamManagerPanel: React.FC = () => {
               <div className="flex items-center gap-1.5 px-3 pb-2.5">
                 <button
                   onClick={() => adjustScore(team.id, -100)}
-                  className="px-2 py-1 rounded text-xs font-bold font-mono transition-colors"
+                  className="px-2 py-1 rounded text-xs font-bold transition-colors"
                   style={{
                     background: 'rgba(244,63,94,0.12)',
                     color: 'var(--color-deduct)',
@@ -230,13 +230,13 @@ export const TeamManagerPanel: React.FC = () => {
                     background: 'var(--color-host-panel)',
                     border: '1px solid var(--color-host-hairline)',
                     color: team.score < 0 ? '#FB7185' : '#F1F5F9',
-                    fontFamily: 'var(--font-mono)',
+                    fontFamily: 'var(--font-display)',
                   }}
                 />
 
                 <button
                   onClick={() => adjustScore(team.id, 100)}
-                  className="px-2 py-1 rounded text-xs font-bold font-mono transition-colors"
+                  className="px-2 py-1 rounded text-xs font-bold transition-colors"
                   style={{
                     background: 'rgba(16,185,129,0.12)',
                     color: 'var(--color-award)',

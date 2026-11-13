@@ -95,7 +95,7 @@ export const HostView: React.FC = () => {
         <div className="flex items-center gap-3 min-w-0">
           <span
             className="text-xs font-bold uppercase tracking-wider truncate max-w-[200px]"
-            style={{ color: '#94A3B8', fontFamily: 'var(--font-mono)' }}
+            style={{ color: '#94A3B8', fontFamily: 'var(--font-display)' }}
             title={pack.title}
           >
             {pack.title}
@@ -123,7 +123,7 @@ export const HostView: React.FC = () => {
                   onClick={() => setRound(r)}
                   className="px-2.5 py-0.5 rounded text-xs font-bold transition-colors"
                   style={{
-                    fontFamily: 'var(--font-mono)',
+                    fontFamily: 'var(--font-display)',
                     background: active
                       ? r === 'final'
                         ? 'var(--color-daily-double)'

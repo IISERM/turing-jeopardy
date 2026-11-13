@@ -78,7 +78,7 @@ export const ClueModal: React.FC = () => {
             {phase !== 'DAILY_DOUBLE_WAGER' && (
               <div
                 className="flex items-center gap-2 font-bold text-xl"
-                style={{ fontFamily: 'var(--font-mono)', color: timerSeconds <= 3 && timerRunning ? '#EF4444' : '#CBD5E1' }}
+                style={{ fontFamily: 'var(--font-display)', color: timerSeconds <= 3 && timerRunning ? '#EF4444' : '#CBD5E1' }}
               >
                 <Timer className={`w-5 h-5 ${timerRunning ? 'animate-pulse' : 'opacity-40'}`} />
                 {timerSeconds}s
@@ -137,8 +137,8 @@ export const ClueModal: React.FC = () => {
               style={{ background: 'rgba(4,47,30,0.85)', border: '2px solid var(--color-award)', boxShadow: '0 0 40px rgba(16,185,129,0.25)' }}
             >
               <div className="text-center md:text-left">
-                <span className="text-xs uppercase tracking-widest block" style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-award)' }}>
-                  CORRECT RESPONSE
+                <span className="text-xs uppercase tracking-widest block" style={{ fontFamily: 'var(--font-display)', color: 'var(--color-award)' }}>
+                  ANSWER
                 </span>
                 <p className="text-3xl font-black text-white tracking-wide mt-1" style={{ fontFamily: 'var(--font-display)' }}>
                   {clue.answerText}

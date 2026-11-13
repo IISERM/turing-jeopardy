@@ -29,7 +29,7 @@ export const MiniGridMirror: React.FC = () => {
       >
         <p
           className="text-xs font-bold uppercase tracking-wider"
-          style={{ color: 'var(--color-daily-double)', fontFamily: 'var(--font-mono)' }}
+          style={{ color: 'var(--color-daily-double)', fontFamily: 'var(--font-display)' }}
         >
           Final Jeopardy — Use Adjudicator Panel Below
         </p>
@@ -53,13 +53,13 @@ export const MiniGridMirror: React.FC = () => {
         <div className="flex items-center gap-2">
           <h3
             className="text-xs font-bold uppercase tracking-wider"
-            style={{ color: '#60A5FA', fontFamily: 'var(--font-mono)' }}
+            style={{ color: '#60A5FA', fontFamily: 'var(--font-display)' }}
           >
             Live Board Mirror
           </h3>
           <span
             className="text-xs"
-            style={{ color: '#475569', fontFamily: 'var(--font-mono)' }}
+            style={{ color: '#475569', fontFamily: 'var(--font-display)' }}
           >
             ({revealedCategoryCount}/{categories.length} revealed)
           </span>
@@ -74,7 +74,7 @@ export const MiniGridMirror: React.FC = () => {
               background: 'var(--color-tile-active)',
               border: '1px solid var(--color-tile-border)',
               color: '#E2E8F0',
-              fontFamily: 'var(--font-mono)',
+              fontFamily: 'var(--font-display)',
             }}
             onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-tile-hover)')}
             onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--color-tile-active)')}
@@ -89,7 +89,7 @@ export const MiniGridMirror: React.FC = () => {
               background: 'var(--color-neutral-btn)',
               border: '1px solid var(--color-host-hairline)',
               color: '#94A3B8',
-              fontFamily: 'var(--font-mono)',
+              fontFamily: 'var(--font-display)',
             }}
             onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-neutral-btn-hover)')}
             onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--color-neutral-btn)')}

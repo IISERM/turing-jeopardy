@@ -145,7 +145,7 @@ export const ScoreboardDock: React.FC = () => {
                       transition={{ duration: 0.4 }}
                       className="text-xs font-extrabold tabular-nums px-1 py-0.5 rounded absolute -top-5 left-0"
                       style={{
-                        fontFamily: 'var(--font-mono)',
+                        fontFamily: 'var(--font-display)',
                         color: (team.lastDelta || 0) > 0 ? '#6EE7B7' : '#FDA4AF',
                         background: (team.lastDelta || 0) > 0 ? 'rgba(6,78,59,0.8)' : 'rgba(136,19,55,0.8)',
                       }}
