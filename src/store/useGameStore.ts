@@ -73,7 +73,7 @@ export const useGameStore = create<GameState & GameActions>()(
           broadcastState({
             pack,
             currentRound: 'round1',
-            revealedCategoryCount: pack.round1.length,
+            revealedCategoryCount: 0,
             answeredClueIds: {},
             activeClue: null,
             finalPhase: null,
@@ -267,7 +267,7 @@ export const useGameStore = create<GameState & GameActions>()(
           const { pack, teams } = get();
           broadcastState({
             currentRound: 'round1',
-            revealedCategoryCount: pack.round1.length,
+            revealedCategoryCount: 0,
             answeredClueIds: {},
             activeClue: null,
             finalPhase: null,
