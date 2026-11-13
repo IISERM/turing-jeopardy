@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { QuestionPack } from '../../types/game';
+import { QuestionPack, Clue, FinalJeopardyClue } from '../../types/game';
 import { SAMPLE_PACK } from '../../data/samplePack';
-import { X, Download, Upload, Save, Sparkles, RotateCcw } from 'lucide-react';
+import { PackEditorHeader } from './PackEditorHeader';
+import { CategoryTabBar } from './CategoryTabBar';
+import { ClueEditorCard } from './ClueEditorCard';
+import { FinalJeopardyEditor } from './FinalJeopardyEditor';
+import { X } from 'lucide-react';
 
 interface Props {
   onClose?: () => void;
@@ -11,22 +15,37 @@ interface Props {
 export const PackEditorModal: React.FC<Props> = ({ onClose }) => {
   const { pack, loadPack } = useGameStore();
   const [draft, setDraft] = useState<QuestionPack>(() => JSON.parse(JSON.stringify(pack)));
-  const [activeCatIdx, setActiveCatIdx] = useState(0);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<number | 'final'>(0);
+  const [statusMsg, setStatusMsg] = useState<{ text: string; isError?: boolean } | null>(null);
 
-  const currentCat = draft.round1[activeCatIdx] || draft.round1[0];
+  const currentCat = typeof activeTab === 'number' ? draft.round1[activeTab] || draft.round1[0] : null;
+
+  const showNotification = (text: string, isError = false) => {
+    setStatusMsg({ text, isError });
+    setTimeout(() => setStatusMsg(null), 3500);
+  };
 
   const updateCategoryTitle = (title: string) => {
+    if (typeof activeTab !== 'number') return;
     const next = { ...draft };
-    next.round1[activeCatIdx].title = title;
+    next.round1[activeTab] = { ...next.round1[activeTab], title };
     setDraft(next);
   };
 
-  const updateClueField = (clueIdx: number, field: string, value: string | number | boolean) => {
+  const updateClueField = <K extends keyof Clue>(clueIdx: number, field: K, value: Clue[K]) => {
+    if (typeof activeTab !== 'number') return;
     const next = { ...draft };
-    const clue = next.round1[activeCatIdx].clues[clueIdx];
-    (clue as Record<string, unknown>)[field] = value;
+    const clues = [...next.round1[activeTab].clues];
+    clues[clueIdx] = { ...clues[clueIdx], [field]: value };
+    next.round1[activeTab] = { ...next.round1[activeTab], clues };
     setDraft(next);
+  };
+
+  const updateFinalJeopardy = <K extends keyof FinalJeopardyClue>(field: K, value: FinalJeopardyClue[K]) => {
+    setDraft((prev) => ({
+      ...prev,
+      finalJeopardy: { ...prev.finalJeopardy, [field]: value },
+    }));
   };
 
   const handleExportJson = () => {
@@ -37,7 +56,7 @@ export const PackEditorModal: React.FC<Props> = ({ onClose }) => {
     a.download = `${draft.id || 'turing-jeopardy-pack'}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setStatusMsg('Exported JSON Pack!');
+    showNotification('Exported pack JSON successfully.');
   };
 
   const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -49,13 +68,13 @@ export const PackEditorModal: React.FC<Props> = ({ onClose }) => {
         const parsed = JSON.parse(ev.target?.result as string) as QuestionPack;
         if (parsed.round1 && parsed.finalJeopardy) {
           setDraft(parsed);
-          setActiveCatIdx(0);
-          setStatusMsg('Loaded JSON into Editor! Click "Apply to Live Game" to activate.');
+          setActiveTab(0);
+          showNotification('Pack loaded into editor. Click "Apply to Game" to activate.');
         } else {
-          setStatusMsg('Invalid Pack JSON format.');
+          showNotification('Invalid pack format: Missing round1 or finalJeopardy.', true);
         }
       } catch {
-        setStatusMsg('Failed to parse JSON file.');
+        showNotification('Failed to parse JSON file.', true);
       }
     };
     reader.readAsText(file);
@@ -63,179 +82,85 @@ export const PackEditorModal: React.FC<Props> = ({ onClose }) => {
 
   const handleApplyToGame = () => {
     loadPack(draft);
-    setStatusMsg('Applied Pack to Live Game & Reset Board!');
-    if (onClose) setTimeout(onClose, 500);
+    showNotification('Applied pack to live game & reset board.');
+    if (onClose) setTimeout(onClose, 600);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="w-full max-w-5xl bg-slate-900 border-2 border-cyan-500/40 rounded-2xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
-        {/* Top Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 bg-slate-950 border-b border-slate-800">
-          <div>
-            <h2 className="font-black text-base uppercase tracking-wider text-cyan-300">
-              TURING PACK EDITOR & JSON LOADER
-            </h2>
-            {statusMsg && <p className="text-xs text-emerald-400 mt-0.5">{statusMsg}</p>}
-          </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#05050A]/85 backdrop-blur-sm p-4">
+      <div className="w-full max-w-5xl bg-[#090A10] border border-[#1E2640] rounded-xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
+        {/* Top Control Bar */}
+        <PackEditorHeader
+          title={draft.title}
+          onTitleChange={(title) => setDraft({ ...draft, title })}
+          onImport={handleImportJson}
+          onExport={handleExportJson}
+          onReset={() => {
+            setDraft(JSON.parse(JSON.stringify(SAMPLE_PACK)));
+            showNotification('Reset to sample pack.');
+          }}
+          onApply={handleApplyToGame}
+          onClose={onClose}
+        />
 
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer">
-              <Upload className="w-3.5 h-3.5 text-cyan-400" /> Import JSON
-              <input type="file" accept=".json" onChange={handleImportJson} className="hidden" />
-            </label>
-
-            <button
-              onClick={handleExportJson}
-              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300 flex items-center gap-1.5"
-            >
-              <Download className="w-3.5 h-3.5" /> Export JSON
+        {/* Status notification banner if active */}
+        {statusMsg && (
+          <div
+            className={`px-5 py-2 text-xs font-bold border-b transition-all flex items-center justify-between ${
+              statusMsg.isError
+                ? 'bg-rose-950/60 border-rose-900 text-rose-300'
+                : 'bg-emerald-950/60 border-emerald-900 text-emerald-300'
+            }`}
+          >
+            <span>{statusMsg.text}</span>
+            <button onClick={() => setStatusMsg(null)} className="text-slate-400 hover:text-white">
+              <X className="w-3 h-3" />
             </button>
-
-            <button
-              onClick={() => setDraft(JSON.parse(JSON.stringify(SAMPLE_PACK)))}
-              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 flex items-center gap-1"
-              title="Restore Default Turing Sample Pack"
-            >
-              <RotateCcw className="w-3.5 h-3.5" /> Sample Pack
-            </button>
-
-            <button
-              onClick={handleApplyToGame}
-              className="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase flex items-center gap-1.5"
-            >
-              <Save className="w-3.5 h-3.5" /> Apply to Live Game
-            </button>
-
-            {onClose && (
-              <button onClick={onClose} className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
-                <X className="w-4 h-4" />
-              </button>
-            )}
           </div>
-        </div>
+        )}
 
-        {/* Body */}
-        <div className="p-6 overflow-y-auto space-y-5 flex-1">
-          {/* Pack Title & Final Jeopardy Metadata */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-950 p-4 rounded-xl border border-slate-800">
-            <div>
-              <label className="text-[10px] uppercase text-slate-400">PACK TITLE</label>
-              <input
-                value={draft.title}
-                onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                className="w-full mt-1 px-3 py-1.5 rounded bg-slate-900 border border-slate-700 text-xs font-bold text-white"
-              />
-            </div>
-            <div>
-              <label className="text-[10px] uppercase text-amber-400">FINAL JEOPARDY CATEGORY</label>
-              <input
-                value={draft.finalJeopardy.categoryTitle}
-                onChange={(e) =>
-                  setDraft({ ...draft, finalJeopardy: { ...draft.finalJeopardy, categoryTitle: e.target.value } })
-                }
-                className="w-full mt-1 px-3 py-1.5 rounded bg-slate-900 border border-slate-700 text-xs text-white"
-              />
-            </div>
-            <div>
-              <label className="text-[10px] uppercase text-emerald-400">FINAL JEOPARDY ANSWER</label>
-              <input
-                value={draft.finalJeopardy.answerText}
-                onChange={(e) =>
-                  setDraft({ ...draft, finalJeopardy: { ...draft.finalJeopardy, answerText: e.target.value } })
-                }
-                className="w-full mt-1 px-3 py-1.5 rounded bg-slate-900 border border-slate-700 text-xs text-emerald-300"
-              />
-            </div>
-          </div>
+        {/* Tab Navigation Strip (Categories + Final Jeopardy) */}
+        <CategoryTabBar
+          categories={draft.round1}
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+        />
 
-          {/* Category Tabs */}
-          <div className="flex flex-wrap items-center gap-2">
-            {draft.round1.map((cat, idx) => (
-              <button
-                key={cat.id}
-                onClick={() => setActiveCatIdx(idx)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase border transition ${
-                  idx === activeCatIdx
-                    ? 'bg-cyan-500 text-slate-950 border-cyan-300'
-                    : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
-                }`}
-              >
-                Cat {idx + 1}: {cat.title}
-              </button>
-            ))}
-          </div>
-
-          {/* Active Category Editor */}
-          {currentCat && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-cyan-400 uppercase">Category Title:</span>
+        {/* Content Body */}
+        <div className="p-5 overflow-y-auto space-y-4 flex-1">
+          {activeTab === 'final' ? (
+            <FinalJeopardyEditor
+              finalJeopardy={draft.finalJeopardy}
+              onUpdate={updateFinalJeopardy}
+            />
+          ) : currentCat ? (
+            <div className="space-y-4">
+              {/* Category Title Editor */}
+              <div className="flex items-center gap-3 bg-[#0D1333] border border-[#25389C] px-4 py-2.5 rounded-xl">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-[#FFD026] shrink-0">
+                  Category Title:
+                </span>
                 <input
+                  type="text"
                   value={currentCat.title}
                   onChange={(e) => updateCategoryTitle(e.target.value)}
-                  className="flex-1 max-w-md px-3 py-1.5 rounded bg-slate-950 border border-cyan-500/40 text-sm font-black text-white uppercase"
+                  className="flex-1 bg-transparent border-b border-[#25389C] focus:border-[#FFD026] text-sm font-black text-white uppercase tracking-wide outline-none px-1 py-0.5"
                 />
               </div>
 
-              <div className="space-y-2.5">
+              {/* Clues List */}
+              <div className="space-y-3">
                 {currentCat.clues.map((clue, cIdx) => (
-                  <div
+                  <ClueEditorCard
                     key={clue.id}
-                    className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 p-3 rounded-xl bg-slate-950 border border-slate-800 items-start"
-                  >
-                    <div className="lg:col-span-2 flex lg:flex-col items-center lg:items-start justify-between gap-2">
-                      <span className="font-black text-lg text-amber-400">{clue.points} PTS</span>
-                      <label className="flex items-center gap-1.5 text-xs text-amber-300 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={!!clue.isDailyDouble}
-                          onChange={(e) => updateClueField(cIdx, 'isDailyDouble', e.target.checked)}
-                          className="accent-amber-400"
-                        />
-                        <Sparkles className="w-3.5 h-3.5" /> Daily Double
-                      </label>
-                    </div>
-
-                    <div className="lg:col-span-4">
-                      <label className="text-[10px] text-slate-400">CLUE TEXT</label>
-                      <textarea
-                        rows={2}
-                        value={clue.clueText}
-                        onChange={(e) => updateClueField(cIdx, 'clueText', e.target.value)}
-                        className="w-full mt-0.5 p-2 rounded bg-slate-900 border border-slate-700 text-xs text-white"
-                      />
-                    </div>
-
-                    <div className="lg:col-span-3">
-                      <label className="text-[10px] text-emerald-400">SECRET ANSWER</label>
-                      <textarea
-                        rows={2}
-                        value={clue.answerText}
-                        onChange={(e) => updateClueField(cIdx, 'answerText', e.target.value)}
-                        className="w-full mt-0.5 p-2 rounded bg-slate-900 border border-slate-700 text-xs text-emerald-300 font-bold"
-                      />
-                    </div>
-
-                    <div className="lg:col-span-3 space-y-1.5">
-                      <input
-                        placeholder="Optional code snippet..."
-                        value={clue.codeSnippet || ''}
-                        onChange={(e) => updateClueField(cIdx, 'codeSnippet', e.target.value)}
-                        className="w-full px-2 py-1 rounded bg-slate-900 border border-slate-700 font-mono text-[11px] text-cyan-300"
-                      />
-                      <input
-                        placeholder="Image/Audio URL (/packs/media/...)"
-                        value={clue.imageUrl || ''}
-                        onChange={(e) => updateClueField(cIdx, 'imageUrl', e.target.value)}
-                        className="w-full px-2 py-1 rounded bg-slate-900 border border-slate-700 font-mono text-[11px] text-slate-300"
-                      />
-                    </div>
-                  </div>
+                    clue={clue}
+                    clueIdx={cIdx}
+                    onUpdate={(field, val) => updateClueField(cIdx, field, val)}
+                  />
                 ))}
               </div>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </div>
