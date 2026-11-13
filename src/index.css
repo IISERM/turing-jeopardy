@@ -1,26 +1,63 @@
 @import "tailwindcss";
 
-@layer base {
-body {
-background-color: #020617;
-color: #f8fafc;
-font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-overflow-x: hidden;
-}
+/* ─── Design Tokens → Tailwind v4 Theme ────────────────────────────────── */
+@theme {
+  /* Fonts */
+  --font-display: 'Outfit', 'Space Grotesk', sans-serif;
+  --font-clue:    'Plus Jakarta Sans', sans-serif;
+  --font-mono:    'JetBrains Mono', monospace;
+  --font-normal:  'Inter', sans-serif;
+
+  /* Stage Palette */
+  --color-studio-black:      #05050A;
+  --color-cat-header:        #0D1333;
+  --color-cat-border:        #25389C;
+  --color-tile-active:       #14248A;
+  --color-tile-hover:        #1D33B8;
+  --color-tile-border:       #283EC2;
+  --color-tile-answered:     #080B1A;
+  --color-gold:              #FFD026;
+  --color-dock-bg:           #090B14;
+  --color-dock-border:       #1E2640;
+  --color-clue-modal:        #101E75;
+
+  /* Host Palette */
+  --color-host-canvas:       #090A0F;
+  --color-host-panel:        #12141D;
+  --color-host-hairline:     #232736;
+  --color-award:             #10B981;
+  --color-deduct:            #F43F5E;
+  --color-daily-double:      #F59E0B;
+  --color-neutral-btn:       #1E2230;
+  --color-neutral-btn-hover: #2A3042;
 }
 
-/* Custom sleek scrollbars for Host Console & Code Snippets */
-::-webkit-scrollbar {
-width: 6px;
-height: 6px;
-}
-::-webkit-scrollbar-track {
-background: #090d16;
-}
-::-webkit-scrollbar-thumb {
-background: #1e293b;
-border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-background: #06b6d4;
+/* ─── Base Layer ────────────────────────────────────────────────────────── */
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+  }
+
+  body {
+    background-color: var(--color-studio-black);
+    color: #fff;
+    font-family: var(--font-display);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background: var(--color-gold);
+    color: #000;
+  }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar       { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #090d16; }
+  ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-award); }
 }
