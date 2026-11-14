@@ -88,7 +88,7 @@ export const PackEditorModal: React.FC<Props> = ({ onClose }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#05050A]/85 backdrop-blur-sm p-4">
-      <div className="w-full max-w-5xl bg-[#090A10] border border-[#1E2640] rounded-xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
+      <div className="w-full max-w-5xl bg-[#090A10] border border-white/10 rounded-xl flex flex-col max-h-[92vh] overflow-hidden">
         {/* Top Control Bar */}
         <PackEditorHeader
           title={draft.title}

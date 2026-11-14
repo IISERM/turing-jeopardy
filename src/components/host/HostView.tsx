@@ -45,8 +45,10 @@ export const HostView: React.FC = () => {
   // Global Hotkeys (1-8 for SFX, Spacebar for Timer start/pause)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const el = e.target as HTMLElement | null;
+      if (!el) return;
+      const tag = el.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) return;
 
       if (HOTKEY_MAP[e.key]) {
         e.preventDefault();
@@ -68,22 +70,11 @@ export const HostView: React.FC = () => {
     );
   };
 
+  const isClueActive = !!activeClue || currentRound === 'final';
+
   return (
-    /*
-     * Strict h-screen non-scrolling layout — 2-column studio switcher.
-     * Left col-7: Mini board mirror (top) + Adjudicator (middle) + Metro-line History (bottom).
-     * Right col-5: 2-line team adjudication cards (scrollable) + SFX deck (pinned).
-     * Top strip: compact 44px utility bar.
-     */
-    <div
-      className="w-screen h-screen overflow-hidden flex flex-col"
-      style={{
-        background: 'var(--color-host-canvas)',
-        fontFamily: 'var(--font-display)',
-        color: '#F1F5F9',
-      }}
-    >
-      {/* ── Top Utility Strip ── */}
+    <div className="flex flex-col h-screen w-full bg-host-canvas overflow-hidden text-white font-display">
+      {/* ── Top Utility Bar ── */}
       <HostHeader
         pack={pack}
         currentRound={currentRound}
@@ -92,41 +83,47 @@ export const HostView: React.FC = () => {
         onLaunchStage={openProjectorWindow}
       />
 
-      {/* ── Main 2-Column Dashboard (fills all remaining height) ── */}
-      <main
-        className="flex-1 grid min-h-0 gap-3 p-3"
-        style={{ gridTemplateColumns: '3fr 2fr' }}
-      >
-        {/* ── LEFT COLUMN: Board Mirror (auto) + Adjudicator (flex) + Metro Timeline (bottom) ── */}
-        <div className="flex flex-col min-h-0 gap-3 h-full overflow-hidden">
-          {/* Top: Mini Board Matrix */}
-          <div className="shrink-0">
+      {/* ── Fluid Master Split View ── */}
+      <main className="flex-1 flex min-h-0 overflow-hidden">
+        {/* ── LEFT COLUMN: Board (liquid flex-1 when idle) + Adjudicator + History ── */}
+        <div className="flex-1 flex flex-col p-4 lg:p-6 gap-4 min-h-0 overflow-hidden">
+          {/* Live Board Mirror wrapper: liquid flex-1 when idle, shrinks when clue active */}
+          <div
+            className={`min-h-0 flex flex-col transition-all duration-200 ${
+              isClueActive ? 'shrink-0' : 'flex-1'
+            }`}
+          >
             <MiniGridMirror />
           </div>
 
-          {/* Middle: Active Clue + Secret Answer — scrollable */}
-          <div className="flex-1 min-h-0 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+          {/* Active Clue Adjudication Panel */}
+          <div
+            className={`min-h-0 transition-all duration-200 ${
+              isClueActive ? 'flex-1 overflow-y-auto' : 'shrink-0'
+            }`}
+            style={{ scrollbarWidth: 'thin' }}
+          >
             <AdjudicatorPanel />
           </div>
 
-          {/* Bottom: Metro-Line Style Live History Tracker Panel */}
+          {/* Metro-Line Live History Tracker */}
           <div className="shrink-0">
             <HistoryTrackerPanel />
           </div>
         </div>
 
-        {/* ── RIGHT COLUMN: Team Cards + SFX Deck ── */}
-        <div className="flex flex-col gap-3 min-h-0 overflow-hidden">
-          {/* Team Adjudication Cards (scrollable when many teams) */}
+        {/* ── RIGHT COLUMN: Teams Sidebar (flex-1) + SFX Deck (pinned) ── */}
+        <aside className="flex flex-col w-[380px] lg:w-[400px] shrink-0 border-l border-white/5 p-4 lg:p-6 gap-4 min-h-0 overflow-hidden">
+          {/* Teams & Score Override (stretches to fill empty space) */}
           <div className="flex-1 min-h-0 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
             <TeamManagerPanel />
           </div>
 
-          {/* Compact SFX Deck pinned to bottom */}
+          {/* SFX Soundboard pinned cleanly to floor */}
           <div className="shrink-0">
             <SoundboardDeck />
           </div>
-        </div>
+        </aside>
       </main>
 
       {/* Visual Pack Editor & JSON Loader Modal */}

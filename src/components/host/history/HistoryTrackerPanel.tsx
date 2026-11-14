@@ -10,6 +10,7 @@ export const HistoryTrackerPanel: React.FC = () => {
   const { history = [], clearHistory } = useGameStore();
   const [filter, setFilter] = useState<FilterCategory>('ALL');
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const filteredHistory = useMemo(() => {
     if (filter === 'ALL') return history;
@@ -80,24 +81,21 @@ export const HistoryTrackerPanel: React.FC = () => {
         {/* Center / Right: Filter Tabs (hidden when collapsed) */}
         {!isCollapsed && (
           <div
-            className="flex items-center rounded p-0.5 gap-0.5"
-            style={{
-              background: 'var(--color-host-canvas)',
-              border: '1px solid var(--color-host-hairline)',
-            }}
+            role="tablist"
+            aria-label="Timeline event filters"
+            className="flex items-center rounded p-0.5 gap-0.5 bg-host-canvas border border-host-hairline"
           >
             {(['ALL', 'SCORES', 'CARDS', 'STATE'] as const).map((tab) => {
               const active = filter === tab;
               return (
                 <button
                   key={tab}
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => setFilter(tab)}
-                  className="px-2 py-0.5 rounded text-[10px] font-semibold transition-colors duration-150"
-                  style={{
-                    fontFamily: 'var(--font-display)',
-                    background: active ? '#3730A3' : 'transparent',
-                    color: active ? '#ffffff' : 'rgba(255, 255, 255, 0.45)',
-                  }}
+                  className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-colors duration-150 ${
+                    active ? 'bg-indigo-700 text-white' : 'text-white/45 hover:text-white hover:bg-white/5'
+                  }`}
                 >
                   {tab}
                 </button>
@@ -108,19 +106,37 @@ export const HistoryTrackerPanel: React.FC = () => {
 
         {/* Right Tools: Clear & Collapse */}
         <div className="flex items-center gap-1">
-          {!isCollapsed && history.length > 0 && (
+          {!isCollapsed && history.length > 0 && (!confirmClear ? (
             <button
-              onClick={clearHistory}
+              onClick={() => setConfirmClear(true)}
               title="Clear timeline history"
+              aria-label="Clear timeline history"
               className="p-1 rounded text-white/40 hover:text-rose-400 hover:bg-white/5 transition-colors duration-150"
             >
               <Trash2 className="w-3 h-3" />
             </button>
-          )}
+          ) : (
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => { clearHistory(); setConfirmClear(false); }}
+                className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white hover:bg-rose-500"
+              >
+                Clear
+              </button>
+              <button
+                onClick={() => setConfirmClear(false)}
+                className="px-1.5 py-0.5 rounded text-[10px] text-white/60 hover:text-white"
+              >
+                Cancel
+              </button>
+            </div>
+          ))}
 
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
             title={isCollapsed ? 'Expand Timeline' : 'Collapse Timeline'}
+            aria-label={isCollapsed ? 'Expand Timeline' : 'Collapse Timeline'}
+            aria-expanded={!isCollapsed}
             className="p-1 rounded text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors duration-150"
           >
             {isCollapsed ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}

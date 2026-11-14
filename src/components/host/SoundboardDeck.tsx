@@ -50,20 +50,16 @@ export const SoundboardDeck: React.FC = () => {
         <div className="flex items-center gap-3">
           <button
             onClick={stopAllSfx}
-            className="flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold transition-colors"
-            style={{
-              background: 'rgba(244,63,94,0.12)',
-              border: '1px solid var(--color-deduct)',
-              color: 'var(--color-deduct)',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(244,63,94,0.25)')}
-            onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(244,63,94,0.12)')}
+            aria-label="Stop all audio playback"
+            className="flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold transition-colors bg-rose-500/15 hover:bg-rose-500/25 border border-deduct text-deduct"
           >
             <Square className="w-3 h-3 fill-current" /> Stop Audio
           </button>
 
           <button
             onClick={() => setAudioConfig(masterVolume, !isMuted)}
+            aria-label={isMuted ? 'Unmute Audio' : 'Mute Audio'}
+            aria-pressed={isMuted}
             className="p-1.5 rounded transition-colors"
             style={{
               background: isMuted ? 'rgba(244,63,94,0.15)' : 'var(--color-neutral-btn)',
@@ -81,6 +77,10 @@ export const SoundboardDeck: React.FC = () => {
             max={1}
             step={0.05}
             value={isMuted ? 0 : masterVolume}
+            aria-label="Master Volume"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round((isMuted ? 0 : masterVolume) * 100)}
             onChange={(e) => {
               const val = parseFloat(e.target.value);
               setAudioConfig(val, val <= 0.01);
@@ -97,30 +97,17 @@ export const SoundboardDeck: React.FC = () => {
           <button
             key={pad.key}
             onClick={() => triggerSfx(pad.key)}
-            className="flex items-center justify-between px-2.5 py-2 rounded text-left transition-colors group"
+            aria-label={`Play ${pad.label} (Hotkey ${pad.hotkey})`}
+            aria-keyshortcuts={pad.hotkey}
+            className="flex items-center justify-between px-2.5 py-2 rounded text-left transition-colors bg-host-canvas hover:bg-white/10 group border"
             style={{
-              background: 'var(--color-host-canvas)',
-              border: `1px solid ${pad.accentColor}33`,
+              borderColor: `${pad.accentColor}33`,
               color: pad.accentColor,
-            }}
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.background = `${pad.accentColor}18`;
-              (e.currentTarget as HTMLButtonElement).style.borderColor = pad.accentColor;
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.background = 'var(--color-host-canvas)';
-              (e.currentTarget as HTMLButtonElement).style.borderColor = `${pad.accentColor}33`;
             }}
           >
             <span className="text-xs font-bold truncate">{pad.label}</span>
             <kbd
-              className="ml-1 px-1.5 py-0.5 text-[10px] rounded shrink-0"
-              style={{
-                background: 'var(--color-host-panel)',
-                border: '1px solid var(--color-host-hairline)',
-                color: '#64748B',
-                fontFamily: 'var(--font-display)',
-              }}
+              className="ml-1 px-1.5 py-0.5 text-[10px] rounded shrink-0 bg-host-panel border border-host-hairline text-slate-400 font-display"
             >
               {pad.hotkey}
             </kbd>

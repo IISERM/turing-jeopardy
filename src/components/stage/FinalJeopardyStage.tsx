@@ -21,8 +21,8 @@ export const FinalJeopardyStage: React.FC = () => {
             className="flex-1 flex flex-col items-center justify-center gap-6 min-h-0"
           >
             <div
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-md"
-              style={{ background: 'rgba(255,208,38,0.1)', border: '1px solid rgba(255,208,38,0.4)' }}
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full"
+              style={{ background: 'rgba(255,208,38,0.1)', border: '1px solid rgba(255,208,38,0.3)' }}
             >
               <Trophy className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />
               <span className="text-xs font-black uppercase tracking-widest text-[var(--color-gold)]">
@@ -54,7 +54,7 @@ export const FinalJeopardyStage: React.FC = () => {
               <h2 className="text-xl md:text-2xl font-black text-white text-center leading-snug uppercase tracking-wide">
                 {finalPhase === 'WAGER' ? 'Lock In Your Final Wagers' : 'Prepare For Final Jeopardy'}
               </h2>
-              <p className="mt-2 text-sm text-slate-300 text-center">
+              <p className="mt-2 text-sm text-white/60 text-center">
                 Wagers must be between 0 and your current score.
               </p>
             </div>
@@ -143,7 +143,6 @@ export const FinalJeopardyStage: React.FC = () => {
                   style={{
                     background: 'var(--color-clue-modal)',
                     border: '2px solid var(--color-gold)',
-                    boxShadow: '0 8px 32px rgba(0, 0, 0, 0.75)',
                   }}
                 >
                   <span
