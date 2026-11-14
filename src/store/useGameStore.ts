@@ -1,6 +1,15 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { GameState, QuestionPack, RoundType, SoundEffectKey, SyncMessage, Team } from '../types/game';
+import {
+  GameState,
+  QuestionPack,
+  RoundType,
+  SoundEffectKey,
+  SyncMessage,
+  Team,
+  GameHistoryEvent,
+  GameHistoryEventType,
+} from '../types/game';
 import { SAMPLE_PACK } from '../data/samplePack';
 import { soundManager } from '../utils/SoundManager';
 
@@ -38,6 +47,8 @@ export interface GameActions {
   setAudioConfig: (volume: number, isMuted: boolean) => void;
   resetGame: () => void;
   applyExternalSync: (partial: Partial<GameState>) => void;
+  addHistoryEvent: (event: Omit<GameHistoryEvent, 'id' | 'timestamp'>) => void;
+  clearHistory: () => void;
 }
 
 const initialState: GameState = {
@@ -51,7 +62,27 @@ const initialState: GameState = {
   finalPhase: null,
   masterVolume: 0.85,
   isMuted: false,
+  history: [],
 };
+
+const createHistoryEvent = (
+  type: GameHistoryEventType,
+  title: string,
+  description: string,
+  extra?: Partial<GameHistoryEvent>
+): GameHistoryEvent => ({
+  id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+  timestamp: Date.now(),
+  type,
+  title,
+  description,
+  ...extra,
+});
+
+const appendHistory = (
+  list: GameHistoryEvent[] | undefined,
+  event: GameHistoryEvent
+): GameHistoryEvent[] => [event, ...(list || [])].slice(0, 100);
 
 export const useGameStore = create<GameState & GameActions>()(
   persist(
@@ -69,7 +100,9 @@ export const useGameStore = create<GameState & GameActions>()(
       return {
         ...initialState,
 
-        loadPack: (pack) =>
+        loadPack: (pack) => {
+          const { history } = get();
+          const evt = createHistoryEvent('GAME_RESET', 'Question Pack Loaded', `Loaded pack: ${pack.title}`);
           broadcastState({
             pack,
             currentRound: 'round1',
@@ -77,16 +110,23 @@ export const useGameStore = create<GameState & GameActions>()(
             answeredClueIds: {},
             activeClue: null,
             finalPhase: null,
-          }),
+            history: appendHistory(history, evt),
+          });
+        },
 
         setRound: (round) => {
-          const { pack } = get();
+          const { pack, history } = get();
           const catCount = round === 'round2' ? (pack.round2?.length || 0) : pack.round1.length;
+          const label = round === 'round1' ? 'Single Jeopardy' : round === 'round2' ? 'Double Jeopardy' : 'Final Jeopardy';
+          const evt = createHistoryEvent('ROUND_CHANGED', 'Round Transition', `Advanced to ${label}`, {
+            badge: round === 'round1' ? 'R1' : round === 'round2' ? 'R2' : 'FINAL',
+          });
           broadcastState({
             currentRound: round,
             revealedCategoryCount: round === 'final' ? 1 : 0,
             activeClue: null,
             finalPhase: round === 'final' ? 'CATEGORY' : null,
+            history: appendHistory(history, evt),
           });
           if (catCount > 0 && round !== 'final') playAndBroadcastSfx('category_reveal');
         },
@@ -108,7 +148,7 @@ export const useGameStore = create<GameState & GameActions>()(
         },
 
         selectClue: (categoryId, clueId) => {
-          const { pack, currentRound } = get();
+          const { pack, currentRound, history } = get();
           const categories = currentRound === 'round2' ? (pack.round2 || []) : pack.round1;
           const category = categories.find((c) => c.id === categoryId);
           const clue = category?.clues.find((cl) => cl.id === clueId);
@@ -116,6 +156,16 @@ export const useGameStore = create<GameState & GameActions>()(
 
           const isDD = !!clue.isDailyDouble;
           playAndBroadcastSfx(isDD ? 'daily_double' : 'tile_select');
+          const evt = createHistoryEvent(
+            'CLUE_SELECTED',
+            isDD ? 'Daily Double Picked' : 'Clue Picked',
+            `${category.title} · ${clue.points} pts`,
+            {
+              badge: isDD ? 'DAILY DOUBLE' : `${clue.points} PTS`,
+              points: clue.points,
+              categoryTitle: category.title,
+            }
+          );
           broadcastState({
             activeClue: {
               categoryId,
@@ -129,41 +179,68 @@ export const useGameStore = create<GameState & GameActions>()(
               timerMax: 10,
               timerRunning: false,
             },
+            history: appendHistory(history, evt),
           });
         },
 
         setDailyDoubleWager: (wager) => {
-          const { activeClue } = get();
+          const { activeClue, history } = get();
           if (!activeClue) return;
           playAndBroadcastSfx('tile_select');
+          const evt = createHistoryEvent(
+            'WAGER_PLACED',
+            'Daily Double Wager',
+            `Wager locked at ${wager} pts`,
+            { badge: `${wager} PTS`, points: wager }
+          );
           broadcastState({
             activeClue: { ...activeClue, wager, phase: 'CLUE_OPEN', timerSeconds: 15, timerMax: 15 },
+            history: appendHistory(history, evt),
           });
         },
 
         revealClueAnswer: () => {
-          const { activeClue } = get();
+          const { activeClue, history } = get();
           if (!activeClue) return;
+          const evt = createHistoryEvent(
+            'ANSWER_REVEALED',
+            'Answer Revealed',
+            `Correct response displayed for ${activeClue.categoryTitle}`
+          );
           broadcastState({
             activeClue: { ...activeClue, phase: 'ANSWER_REVEALED', timerRunning: false },
+            history: appendHistory(history, evt),
           });
         },
 
         closeActiveClue: (markPassed = false) => {
-          const { activeClue, answeredClueIds } = get();
+          const { activeClue, answeredClueIds, history } = get();
           if (!activeClue) return;
           const updatedAnswered = markPassed
             ? { ...answeredClueIds, [activeClue.clue.id]: 'PASSED' }
             : answeredClueIds;
-          broadcastState({ activeClue: null, answeredClueIds: updatedAnswered });
+          const evt = markPassed
+            ? createHistoryEvent(
+                'CLUE_PASSED',
+                'Clue Passed',
+                `No team answered ${activeClue.categoryTitle} (${activeClue.clue.points} pts)`,
+                { badge: 'PASSED' }
+              )
+            : null;
+          broadcastState({
+            activeClue: null,
+            answeredClueIds: updatedAnswered,
+            ...(evt ? { history: appendHistory(history, evt) } : {}),
+          });
         },
 
         adjudicateClue: (teamId, isCorrect) => {
-          const { activeClue, teams, answeredClueIds } = get();
+          const { activeClue, teams, answeredClueIds, history } = get();
           if (!activeClue) return;
           const pts = activeClue.wager !== null ? activeClue.wager : activeClue.clue.points;
           const delta = isCorrect ? pts : -pts;
           const now = Date.now();
+          const targetTeam = teams.find((t) => t.id === teamId);
 
           const updatedTeams = teams.map((t) =>
             t.id === teamId ? { ...t, score: t.score + delta, lastDelta: delta, lastDeltaTimestamp: now } : t
@@ -171,14 +248,39 @@ export const useGameStore = create<GameState & GameActions>()(
 
           if (isCorrect) {
             playAndBroadcastSfx('correct', true);
+            const evt = createHistoryEvent(
+              'POINTS_AWARDED',
+              'Points Awarded',
+              `+${pts} pts awarded to ${targetTeam?.name || 'Team'}`,
+              {
+                badge: `+${pts}`,
+                teamId,
+                teamName: targetTeam?.name,
+                teamColor: targetTeam?.color,
+                points: pts,
+              }
+            );
             broadcastState({
               teams: updatedTeams,
               boardControlTeamId: teamId,
               answeredClueIds: { ...answeredClueIds, [activeClue.clue.id]: teamId },
               activeClue: { ...activeClue, phase: 'ANSWER_REVEALED', answeringTeamId: teamId, timerRunning: false },
+              history: appendHistory(history, evt),
             });
           } else {
             playAndBroadcastSfx('wrong');
+            const evt = createHistoryEvent(
+              'POINTS_DEDUCTED',
+              'Points Deducted',
+              `-${pts} pts deducted from ${targetTeam?.name || 'Team'}`,
+              {
+                badge: `-${pts}`,
+                teamId,
+                teamName: targetTeam?.name,
+                teamColor: targetTeam?.color,
+                points: -pts,
+              }
+            );
             broadcastState({
               teams: updatedTeams,
               activeClue: {
@@ -186,6 +288,7 @@ export const useGameStore = create<GameState & GameActions>()(
                 deductedTeamIds: [...activeClue.deductedTeamIds, teamId],
                 timerRunning: false,
               },
+              history: appendHistory(history, evt),
             });
           }
         },
@@ -235,20 +338,65 @@ export const useGameStore = create<GameState & GameActions>()(
         },
 
         adjustScore: (teamId, delta) => {
-          const { teams } = get();
+          const { teams, history } = get();
           const now = Date.now();
+          const targetTeam = teams.find((t) => t.id === teamId);
+          const sign = delta >= 0 ? '+' : '';
+          const evt = createHistoryEvent(
+            'SCORE_ADJUSTED',
+            'Manual Score Adjustment',
+            `${sign}${delta} pts manually adjusted for ${targetTeam?.name || 'Team'}`,
+            {
+              badge: `${sign}${delta}`,
+              teamId,
+              teamName: targetTeam?.name,
+              teamColor: targetTeam?.color,
+              points: delta,
+            }
+          );
           broadcastState({
             teams: teams.map((t) =>
               t.id === teamId ? { ...t, score: t.score + delta, lastDelta: delta, lastDeltaTimestamp: now } : t
             ),
+            history: appendHistory(history, evt),
           });
         },
 
-        setBoardControl: (teamId) => broadcastState({ boardControlTeamId: teamId }),
+        setBoardControl: (teamId) => {
+          const { teams, history } = get();
+          const targetTeam = teams.find((t) => t.id === teamId);
+          const evt = createHistoryEvent(
+            'BOARD_CONTROL',
+            'Board Control Transferred',
+            `Board control shifted to ${targetTeam?.name || 'None'}`,
+            {
+              badge: 'CONTROL',
+              teamId: teamId || undefined,
+              teamName: targetTeam?.name,
+              teamColor: targetTeam?.color,
+            }
+          );
+          broadcastState({
+            boardControlTeamId: teamId,
+            history: appendHistory(history, evt),
+          });
+        },
 
         setFinalPhase: (finalPhase) => {
+          const { history } = get();
           if (finalPhase === 'CLUE_THINK') playAndBroadcastSfx('final_think', true);
-          broadcastState({ finalPhase });
+          const evt = finalPhase
+            ? createHistoryEvent(
+                'ROUND_CHANGED',
+                'Final Jeopardy Phase',
+                `Final Jeopardy entered ${finalPhase} phase`,
+                { badge: finalPhase }
+              )
+            : null;
+          broadcastState({
+            finalPhase,
+            ...(evt ? { history: appendHistory(history, evt) } : {}),
+          });
         },
 
         triggerSfx: (key, stopAll = false) => playAndBroadcastSfx(key, stopAll),
@@ -266,7 +414,13 @@ export const useGameStore = create<GameState & GameActions>()(
         },
 
         resetGame: () => {
-          const { pack, teams } = get();
+          const { teams, history } = get();
+          const evt = createHistoryEvent(
+            'GAME_RESET',
+            'Game Reset',
+            'All scores and board state reset to initial round',
+            { badge: 'RESET' }
+          );
           broadcastState({
             currentRound: 'round1',
             revealedCategoryCount: 0,
@@ -274,7 +428,22 @@ export const useGameStore = create<GameState & GameActions>()(
             activeClue: null,
             finalPhase: null,
             teams: teams.map((t) => ({ ...t, score: 0, lastDelta: undefined, finalWager: 0, finalAnswer: '' })),
+            history: appendHistory(history, evt),
           });
+        },
+
+        addHistoryEvent: (eventData) => {
+          const { history } = get();
+          const newEvt: GameHistoryEvent = {
+            id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            timestamp: Date.now(),
+            ...eventData,
+          };
+          broadcastState({ history: appendHistory(history, newEvt) });
+        },
+
+        clearHistory: () => {
+          broadcastState({ history: [] });
         },
 
         applyExternalSync: (partial) => {
@@ -325,6 +494,7 @@ if (channel) {
           finalPhase: state.finalPhase,
           masterVolume: state.masterVolume,
           isMuted: state.isMuted,
+          history: state.history,
         },
       } satisfies SyncMessage);
     }

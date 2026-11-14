@@ -89,6 +89,33 @@ export interface GameState {
   finalPhase: 'CATEGORY' | 'WAGER' | 'CLUE_THINK' | 'REVEAL' | null;
   masterVolume: number;              // 0.0 to 1.0
   isMuted: boolean;
+  history: GameHistoryEvent[];
+}
+
+export type GameHistoryEventType =
+  | 'CLUE_SELECTED'
+  | 'POINTS_AWARDED'
+  | 'POINTS_DEDUCTED'
+  | 'CLUE_PASSED'
+  | 'ANSWER_REVEALED'
+  | 'ROUND_CHANGED'
+  | 'WAGER_PLACED'
+  | 'SCORE_ADJUSTED'
+  | 'BOARD_CONTROL'
+  | 'GAME_RESET';
+
+export interface GameHistoryEvent {
+  id: string;
+  timestamp: number;
+  type: GameHistoryEventType;
+  title: string;
+  description: string;
+  badge?: string;
+  teamId?: string;
+  teamName?: string;
+  teamColor?: string;
+  points?: number;
+  categoryTitle?: string;
 }
 
 export type SyncMessage =

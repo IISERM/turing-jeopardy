@@ -5,8 +5,9 @@ import { MiniGridMirror } from './MiniGridMirror';
 import { AdjudicatorPanel } from './AdjudicatorPanel';
 import { TeamManagerPanel } from './TeamManagerPanel';
 import { SoundboardDeck } from './SoundboardDeck';
+import { HostHeader } from './HostHeader';
+import { HistoryTrackerPanel } from './history/HistoryTrackerPanel';
 import { PackEditorModal } from '../editor/PackEditorModal';
-import { ExternalLink, FileJson } from 'lucide-react';
 
 const HOTKEY_MAP: Record<string, SoundEffectKey> = {
   '1': 'intro_theme',
@@ -70,7 +71,7 @@ export const HostView: React.FC = () => {
   return (
     /*
      * Strict h-screen non-scrolling layout — 2-column studio switcher.
-     * Left col-7: Mini board mirror (top) + Active Clue/Answer (bottom, always visible).
+     * Left col-7: Mini board mirror (top) + Adjudicator (middle) + Metro-line History (bottom).
      * Right col-5: 2-line team adjudication cards (scrollable) + SFX deck (pinned).
      * Top strip: compact 44px utility bar.
      */
@@ -82,110 +83,35 @@ export const HostView: React.FC = () => {
         color: '#F1F5F9',
       }}
     >
-      {/* ── Top Utility Strip (44px, single compact bar) ── */}
-      <header
-        className="shrink-0 flex items-center justify-between px-4 gap-3"
-        style={{
-          height: '44px',
-          background: 'var(--color-host-panel)',
-          borderBottom: '1px solid var(--color-host-hairline)',
-        }}
-      >
-        {/* Left: Pack name + round segmented tabs */}
-        <div className="flex items-center gap-3 min-w-0">
-          <span
-            className="text-xs font-bold uppercase tracking-wider truncate max-w-[200px]"
-            style={{ color: '#94A3B8', fontFamily: 'var(--font-display)' }}
-            title={pack.title}
-          >
-            {pack.title}
-          </span>
-
-          {/* Round Selector — segmented tab strip */}
-          <div
-            className="flex items-center rounded p-0.5 gap-0.5"
-            style={{
-              background: 'var(--color-host-canvas)',
-              border: '1px solid var(--color-host-hairline)',
-            }}
-          >
-            {(['round1', 'round2', 'final'] as const).map((r) => {
-              const labels: Record<string, string> = {
-                round1: 'Round 1',
-                round2: 'Round 2',
-                final: 'Final',
-              };
-              if (r === 'round2' && (!pack.round2 || pack.round2.length === 0)) return null;
-              const active = currentRound === r;
-              return (
-                <button
-                  key={r}
-                  onClick={() => setRound(r)}
-                  className="px-2.5 py-0.5 rounded text-xs font-bold transition-colors"
-                  style={{
-                    fontFamily: 'var(--font-display)',
-                    background: active
-                      ? r === 'final'
-                        ? 'var(--color-daily-double)'
-                        : '#3730A3'
-                      : 'transparent',
-                    color: active ? (r === 'final' ? '#000' : '#fff') : '#64748B',
-                  }}
-                >
-                  {labels[r]}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Right: Load/Edit Pack + Launch Stage */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={() => setIsEditorOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-bold transition-colors"
-            style={{
-              background: 'var(--color-neutral-btn)',
-              color: '#CBD5E1',
-              border: '1px solid var(--color-host-hairline)',
-            }}
-            onMouseEnter={(e) =>
-              (e.currentTarget.style.background = 'var(--color-neutral-btn-hover)')
-            }
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.background = 'var(--color-neutral-btn)')
-            }
-          >
-            <FileJson className="w-3.5 h-3.5" style={{ color: 'var(--color-daily-double)' }} />
-            Load / Edit Pack
-          </button>
-
-          <button
-            onClick={openProjectorWindow}
-            className="flex items-center gap-1.5 px-3 py-1 rounded text-xs font-black uppercase tracking-wider transition-colors"
-            style={{ background: '#3730A3', color: '#fff', border: '1px solid #4338CA' }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = '#4338CA')}
-            onMouseLeave={(e) => (e.currentTarget.style.background = '#3730A3')}
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            Launch Stage
-          </button>
-        </div>
-      </header>
+      {/* ── Top Utility Strip ── */}
+      <HostHeader
+        pack={pack}
+        currentRound={currentRound}
+        setRound={setRound}
+        onOpenEditor={() => setIsEditorOpen(true)}
+        onLaunchStage={openProjectorWindow}
+      />
 
       {/* ── Main 2-Column Dashboard (fills all remaining height) ── */}
       <main
         className="flex-1 grid min-h-0 gap-3 p-3"
         style={{ gridTemplateColumns: '3fr 2fr' }}
       >
-        {/* ── LEFT COLUMN: Board Mirror (auto height) + Adjudicator (fills rest) ── */}
-        <div className="grid min-h-0 gap-3" style={{ gridTemplateRows: 'auto 1fr' }}>
+        {/* ── LEFT COLUMN: Board Mirror (auto) + Adjudicator (flex) + Metro Timeline (bottom) ── */}
+        <div className="flex flex-col min-h-0 gap-3 h-full overflow-hidden">
           {/* Top: Mini Board Matrix */}
-          <MiniGridMirror />
+          <div className="shrink-0">
+            <MiniGridMirror />
+          </div>
 
-          {/* Bottom: Active Clue + Secret Answer — scrollable, fills leftover height */}
-          <div className="min-h-0 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+          {/* Middle: Active Clue + Secret Answer — scrollable */}
+          <div className="flex-1 min-h-0 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
             <AdjudicatorPanel />
+          </div>
+
+          {/* Bottom: Metro-Line Style Live History Tracker Panel */}
+          <div className="shrink-0">
+            <HistoryTrackerPanel />
           </div>
         </div>
 
