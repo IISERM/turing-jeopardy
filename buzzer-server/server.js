@@ -53,6 +53,10 @@ function createServer() {
     // ── Middleware & Static files ──
     app.use(cors({ origin: '*' }));
 
+    app.get('/health', (_req, res) => {
+        res.json({ ok: true, service: 'turing-buzzer' });
+    });
+
     // Serve player pages
     app.use(express.static(path.join(__dirname, 'public-player')));
 

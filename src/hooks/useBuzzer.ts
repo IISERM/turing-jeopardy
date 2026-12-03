@@ -36,6 +36,8 @@ interface RoundStatePayload {
 export interface UseBuzzerResult {
   isConnected: boolean;
   connectionError: string | null;
+  serverOrigin: string;
+  setServerOrigin: (originOrPort: string) => void;
   roundState: BuzzerRoundState;
   buzzedTeam: string | null;
   buzzQueue: BuzzEntry[];
@@ -49,15 +51,81 @@ export interface UseBuzzerResult {
   denyNameChange: (requestId: string) => void;
 }
 
-const getDefaultAdminUrl = (): string => {
-  if (typeof window !== 'undefined' && window.location.hostname) {
-    return `http://${window.location.hostname}:3000/admin`;
-  }
-  return 'http://localhost:3000/admin';
-};
+const STORAGE_KEY = 'turing_buzzer_origin';
+const CANDIDATE_PORTS = [3000, 3001, 3002, 3003, 3004, 3005];
 
-export function useBuzzer(adminUrl: string = getDefaultAdminUrl()): UseBuzzerResult {
+function normalizeOrigin(input: string): string {
+  const trimmed = input.trim().replace(/\/+$/, '');
+  if (!trimmed) return 'http://127.0.0.1:3000';
+  if (/^\d+$/.test(trimmed)) {
+    const host = typeof window !== 'undefined' && window.location.hostname ? window.location.hostname : '127.0.0.1';
+    return `http://${host}:${trimmed}`;
+  }
+  const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
+  return withProto.replace(/\/admin$/i, '');
+}
+
+function getCandidateOrigins(): string[] {
+  const hosts: string[] = [];
+  if (typeof window !== 'undefined' && window.location.hostname) {
+    hosts.push(window.location.hostname);
+  }
+  if (!hosts.includes('127.0.0.1')) hosts.push('127.0.0.1');
+  if (!hosts.includes('localhost')) hosts.push('localhost');
+
+  const origins: string[] = [];
+  for (const port of CANDIDATE_PORTS) {
+    for (const host of hosts) {
+      origins.push(`http://${host}:${port}`);
+    }
+  }
+  return origins;
+}
+
+async function probeSocketIoOrigin(origin: string): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 700);
+  try {
+    const res = await fetch(`${origin}/socket.io/?EIO=4&transport=polling`, {
+      signal: controller.signal,
+    });
+    if (!res.ok) return false;
+    const body = await res.text();
+    return body.includes('"sid"');
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+async function discoverBuzzerOrigin(preferred?: string): Promise<string | null> {
+  const candidates = preferred
+    ? [preferred, ...getCandidateOrigins().filter((o) => o !== preferred)]
+    : getCandidateOrigins();
+
+  for (const origin of candidates) {
+    if (await probeSocketIoOrigin(origin)) {
+      return origin;
+    }
+  }
+  return null;
+}
+
+function getInitialOrigin(explicitUrl?: string): string {
+  if (explicitUrl) return normalizeOrigin(explicitUrl);
+  if (typeof window !== 'undefined') {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved) return normalizeOrigin(saved);
+    const host = window.location.hostname || '127.0.0.1';
+    return `http://${host === 'localhost' ? '127.0.0.1' : host}:3000`;
+  }
+  return 'http://127.0.0.1:3000';
+}
+
+export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
   const socketRef = useRef<Socket | null>(null);
+  const [serverOrigin, setServerOriginState] = useState<string>(() => getInitialOrigin(explicitAdminUrl));
   const [isConnected, setIsConnected] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [roundState, setRoundState] = useState<BuzzerRoundState>(EVENTS.ROUND_IDLE);
@@ -65,7 +133,36 @@ export function useBuzzer(adminUrl: string = getDefaultAdminUrl()): UseBuzzerRes
   const [connectedTeams, setConnectedTeams] = useState<ConnectedTeam[]>([]);
   const [pendingNameChanges, setPendingNameChanges] = useState<NameChangeRequest[]>([]);
 
+  const setServerOrigin = useCallback((originOrPort: string) => {
+    const normalized = normalizeOrigin(originOrPort);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(STORAGE_KEY, normalized);
+    }
+    setServerOriginState(normalized);
+  }, []);
+
+  // Auto-discover active buzzer server port/host when not connected
   useEffect(() => {
+    if (explicitAdminUrl || isConnected) return;
+    let cancelled = false;
+
+    const runDiscovery = async () => {
+      const found = await discoverBuzzerOrigin(serverOrigin);
+      if (!cancelled && found && found !== serverOrigin) {
+        setServerOriginState(found);
+      }
+    };
+
+    runDiscovery();
+    const timer = window.setInterval(runDiscovery, 3000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [explicitAdminUrl, isConnected, serverOrigin]);
+
+  useEffect(() => {
+    const adminUrl = `${serverOrigin}/admin`;
     const socket = io(adminUrl, { autoConnect: true });
     socketRef.current = socket;
 
@@ -76,8 +173,7 @@ export function useBuzzer(adminUrl: string = getDefaultAdminUrl()): UseBuzzerRes
     socket.on('disconnect', () => setIsConnected(false));
     socket.on('connect_error', (err: Error) => {
       setIsConnected(false);
-      setConnectionError(err.message);
-      console.warn('[Buzzer] Connection error:', err.message);
+      setConnectionError(`${adminUrl}: ${err.message}`);
     });
 
     socket.on(EVENTS.SERVER_ROUND_STATE, (data: RoundStatePayload) => {
@@ -110,7 +206,7 @@ export function useBuzzer(adminUrl: string = getDefaultAdminUrl()): UseBuzzerRes
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [adminUrl]);
+  }, [serverOrigin]);
 
   const openBuzzer = useCallback(() => {
     socketRef.current?.emit(EVENTS.ADMIN_OPEN_BUZZER);
@@ -139,6 +235,8 @@ export function useBuzzer(adminUrl: string = getDefaultAdminUrl()): UseBuzzerRes
   return {
     isConnected,
     connectionError,
+    serverOrigin,
+    setServerOrigin,
     roundState,
     buzzedTeam,
     buzzQueue,
