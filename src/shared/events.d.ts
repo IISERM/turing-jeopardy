@@ -9,6 +9,7 @@ declare const EVENTS: {
   readonly ADMIN_CLEAR_PLAYERS: 'admin:clearPlayers';
   readonly ADMIN_APPROVE_NAME_CHANGE: 'admin:approveNameChange';
   readonly ADMIN_DENY_NAME_CHANGE: 'admin:denyNameChange';
+  readonly ADMIN_RENAME_PLAYER: 'admin:renamePlayer';
   readonly ADMIN_SYNC_TEAMS: 'admin:syncTeams';
 
   readonly PLAYER_JOIN: 'player:join';

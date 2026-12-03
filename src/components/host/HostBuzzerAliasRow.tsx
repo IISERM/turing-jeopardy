@@ -6,14 +6,14 @@ interface HostBuzzerAliasRowProps {
   connectedTeams: ConnectedTeam[];
   boardTeams: Team[];
   resolveBoardTeamId: (buzzerName: string | null, boardTeams: Array<{ id: string; name: string }>) => string | null;
-  mapTeamAlias: (buzzerName: string, boardTeamId: string | null) => void;
+  renamePlayer: (socketId: string, newName: string, fallbackBoardTeamId?: string) => void;
 }
 
 export const HostBuzzerAliasRow: React.FC<HostBuzzerAliasRowProps> = ({
   connectedTeams,
   boardTeams,
   resolveBoardTeamId,
-  mapTeamAlias,
+  renamePlayer,
 }) => {
   const unmatched = connectedTeams.filter((ct) => !resolveBoardTeamId(ct.teamName, boardTeams));
   if (unmatched.length === 0) return null;
@@ -34,8 +34,9 @@ export const HostBuzzerAliasRow: React.FC<HostBuzzerAliasRowProps> = ({
             aria-label={`Link ${player.teamName} to board team`}
             defaultValue=""
             onChange={(e) => {
-              if (e.target.value) {
-                mapTeamAlias(player.teamName, e.target.value);
+              const target = boardTeams.find((t) => t.id === e.target.value);
+              if (target) {
+                renamePlayer(player.socketId, target.name, target.id);
               }
             }}
             className="bg-host-panel border border-host-hairline rounded px-1.5 py-0.5 text-[11px] text-slate-200 focus:outline-none"

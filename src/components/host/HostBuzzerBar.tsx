@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Check, Radio, RotateCcw, Users, X, Zap } from 'lucide-react';
+import { Radio, RotateCcw, Users, Zap } from 'lucide-react';
 import { useGameStore } from '../../store/useGameStore';
 import type { UseBuzzerResult } from '../../hooks/useBuzzer';
 import { HostBuzzerAliasRow } from './HostBuzzerAliasRow';
+import { HostBuzzerStatusRows } from './HostBuzzerStatusRows';
 
 interface HostBuzzerBarProps {
   buzzer: UseBuzzerResult;
@@ -10,6 +11,7 @@ interface HostBuzzerBarProps {
 
 export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
   const boardTeams = useGameStore((s) => s.teams);
+  const activeClue = useGameStore((s) => s.activeClue);
   const {
     isConnected,
     connectionError,
@@ -24,9 +26,13 @@ export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
     resetBuzzer,
     approveNameChange,
     denyNameChange,
-    mapTeamAlias,
+    renamePlayer,
     resolveBoardTeamId,
   } = buzzer;
+
+  const lockedOutTeams = activeClue
+    ? boardTeams.filter((t) => activeClue.deductedTeamIds.includes(t.id))
+    : [];
 
   const [editingOrigin, setEditingOrigin] = useState(false);
   const [originDraft, setOriginDraft] = useState(serverOrigin);
@@ -147,49 +153,20 @@ export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
         </form>
       )}
 
-      {/* Pending Name Change Approvals */}
-      {pendingNameChanges.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-host-hairline">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-daily-double">
-            Rename Requests:
-          </span>
-          {pendingNameChanges.map((req) => (
-            <div
-              key={req.requestId}
-              className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-xs bg-host-canvas border border-amber-500/30"
-            >
-              <span className="text-slate-400 truncate max-w-[100px]">{req.oldName}</span>
-              <span className="text-slate-500">→</span>
-              <span className="font-bold text-white truncate max-w-[100px]">{req.newName}</span>
-              <button
-                type="button"
-                onClick={() => approveNameChange(req.requestId)}
-                aria-label={`Approve rename ${req.oldName} to ${req.newName}`}
-                className="p-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/35 text-award"
-                title="Approve"
-              >
-                <Check className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => denyNameChange(req.requestId)}
-                aria-label={`Deny rename ${req.oldName} to ${req.newName}`}
-                className="p-0.5 rounded bg-rose-500/20 hover:bg-rose-500/35 text-deduct"
-                title="Deny"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+      {/* Pending Name Change Approvals & Locked-Out Teams */}
+      <HostBuzzerStatusRows
+        pendingNameChanges={pendingNameChanges}
+        lockedOutTeams={lockedOutTeams}
+        approveNameChange={approveNameChange}
+        denyNameChange={denyNameChange}
+      />
 
       {/* Unmatched Buzzer Players -> Board Team Mapping */}
       <HostBuzzerAliasRow
         connectedTeams={connectedTeams}
         boardTeams={boardTeams}
         resolveBoardTeamId={resolveBoardTeamId}
-        mapTeamAlias={mapTeamAlias}
+        renamePlayer={renamePlayer}
       />
     </div>
   );

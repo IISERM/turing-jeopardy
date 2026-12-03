@@ -13,6 +13,7 @@ module.exports = {
   ADMIN_CLEAR_PLAYERS: 'admin:clearPlayers',
   ADMIN_APPROVE_NAME_CHANGE: 'admin:approveNameChange',
   ADMIN_DENY_NAME_CHANGE: 'admin:denyNameChange',
+  ADMIN_RENAME_PLAYER: 'admin:renamePlayer',
   ADMIN_SYNC_TEAMS: 'admin:syncTeams',
 
   // Player → Server

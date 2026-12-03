@@ -58,6 +58,7 @@ export interface UseBuzzerResult {
   syncTeams: (teams: SyncableTeam[]) => void;
   approveNameChange: (requestId: string) => void;
   denyNameChange: (requestId: string) => void;
+  renamePlayer: (socketId: string, newName: string, fallbackBoardTeamId?: string) => void;
   mapTeamAlias: (buzzerName: string, boardTeamId: string | null) => void;
   resolveBoardTeamId: (buzzerName: string | null, boardTeams: Array<{ id: string; name: string }>) => string | null;
   getExcludedBuzzerNames: (boardTeamIds: string[], boardTeams: Array<{ id: string; name: string }>) => string[];
@@ -277,6 +278,24 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
     });
   }, []);
 
+  const renamePlayer = useCallback(
+    (socketId: string, newName: string, fallbackBoardTeamId?: string) => {
+      const player = connectedTeams.find((p) => p.socketId === socketId);
+      socketRef.current?.emit(
+        EVENTS.ADMIN_RENAME_PLAYER,
+        { socketId, newName },
+        (res?: { success: boolean }) => {
+          if (res?.success) {
+            if (player) mapTeamAlias(player.teamName, null);
+          } else if (player && fallbackBoardTeamId) {
+            mapTeamAlias(player.teamName, fallbackBoardTeamId);
+          }
+        }
+      );
+    },
+    [connectedTeams, mapTeamAlias]
+  );
+
   const resolveBoardTeamId = useCallback(
     (buzzerName: string | null, boardTeams: Array<{ id: string; name: string }>): string | null => {
       if (!buzzerName) return null;
@@ -330,6 +349,7 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
     syncTeams,
     approveNameChange,
     denyNameChange,
+    renamePlayer,
     mapTeamAlias,
     resolveBoardTeamId,
     getExcludedBuzzerNames,

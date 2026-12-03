@@ -1,6 +1,6 @@
 import React from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { Check, X } from 'lucide-react';
+import { Check, Lock, X } from 'lucide-react';
 
 interface ClueTeamAwardGridProps {
   effectivePoints: number;
@@ -25,19 +25,25 @@ export const ClueTeamAwardGrid: React.FC<ClueTeamAwardGridProps> = ({
             key={team.id}
             className="flex flex-col justify-between p-2 rounded-lg gap-1.5"
             style={{
-              background: isBuzzed ? 'rgba(255,208,38,0.1)' : 'var(--color-host-canvas)',
+              background: isBuzzed
+                ? 'rgba(255,208,38,0.1)'
+                : alreadyDeducted
+                  ? 'rgba(244,63,94,0.06)'
+                  : 'var(--color-host-canvas)',
               border: `1px solid ${
                 isBuzzed
                   ? 'var(--color-gold)'
-                  : team.id === boardControlTeamId
-                    ? team.color
-                    : 'var(--color-host-hairline)'
+                  : alreadyDeducted
+                    ? 'rgba(244,63,94,0.35)'
+                    : team.id === boardControlTeamId
+                      ? team.color
+                      : 'var(--color-host-hairline)'
               }`,
             }}
           >
             <div className="flex items-center justify-between gap-1">
               <span
-                className="font-bold text-xs truncate"
+                className={`font-bold text-xs truncate ${alreadyDeducted && !isBuzzed ? 'opacity-60' : ''}`}
                 style={{ color: team.color, fontFamily: 'var(--font-display)' }}
               >
                 {team.name}
@@ -45,6 +51,10 @@ export const ClueTeamAwardGrid: React.FC<ClueTeamAwardGridProps> = ({
               {isBuzzed ? (
                 <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-gold text-black shrink-0">
                   BUZZED
+                </span>
+              ) : alreadyDeducted ? (
+                <span className="inline-flex items-center gap-0.5 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-deduct shrink-0">
+                  <Lock className="w-2.5 h-2.5" /> LOCKED
                 </span>
               ) : (
                 <span

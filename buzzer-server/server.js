@@ -201,6 +201,27 @@ function createServer() {
             }
         });
 
+        // Direct host rename/link to match a board team
+        socket.on(EVENTS.ADMIN_RENAME_PLAYER, ({ socketId, newName } = {}, callback) => {
+            const result = session.renamePlayer(socketId, newName);
+            const playerSocket = playerNsp.sockets.get(socketId);
+
+            if (result.success) {
+                if (playerSocket) {
+                    playerSocket.emit(EVENTS.SERVER_NAME_CHANGE_RESULT, {
+                        approved: true,
+                        newName: result.newName,
+                    });
+                }
+                adminNsp.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
+                adminNsp.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
+                emitTeamListToPlayers();
+            }
+            if (typeof callback === 'function') {
+                callback(result);
+            }
+        });
+
         // Export
         socket.on('admin:getSessionData', (callback) => {
             if (typeof callback === 'function') {

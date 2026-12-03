@@ -135,10 +135,13 @@ class Session {
         const trimmed = (newName || '').trim();
         if (!trimmed || trimmed.length > 30) return { success: false };
 
-        // Check uniqueness (excluding the requester)
+        // Check uniqueness among online players; remove stale offline duplicates
         for (const [sid, p] of this.players) {
             if (sid !== socketId && p.teamName.toLowerCase() === trimmed.toLowerCase()) {
-                return { success: false, error: 'Name already taken.' };
+                if (p.online) {
+                    return { success: false, error: 'Name already taken.' };
+                }
+                this.players.delete(sid);
             }
         }
 
