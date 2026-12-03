@@ -34,6 +34,18 @@ function getLocalIPv4() {
     return privateLan || candidates[0] || '127.0.0.1';
 }
 
+function isHostMachineAddress(address = '') {
+    const clean = String(address).replace(/^::ffff:/, '');
+    if (clean === '127.0.0.1' || clean === '::1' || clean === 'localhost') return true;
+    const interfaces = os.networkInterfaces();
+    for (const name of Object.keys(interfaces)) {
+        for (const iface of interfaces[name] || []) {
+            if (iface.address === clean) return true;
+        }
+    }
+    return false;
+}
+
 /**
  * Create and configure the Express + Socket.IO server
  * @returns {{ app, server, io, session }}
@@ -49,6 +61,7 @@ function createServer() {
     });
     const session = new Session();
     const pendingNameChanges = new Map(); // requestId → { socketId, oldName, newName }
+    const lastRenameAt = new Map();       // socketId → timestamp ms
 
     // ── Middleware & Static files ──
     app.use(cors({ origin: '*' }));
@@ -73,12 +86,22 @@ function createServer() {
 
     // ── Socket.IO ──
 
-    // Admin namespace
+    // Admin namespace (restricted to host machine addresses unless ALLOW_REMOTE_ADMIN=true)
     const adminNsp = io.of('/admin');
     const playerNsp = io.of('/player');
     const emitTeamListToPlayers = () => {
-        playerNsp.emit(EVENTS.SERVER_TEAM_LIST, { teams: session.getAllowedTeams() });
+        playerNsp.emit(EVENTS.SERVER_TEAM_LIST, {
+            teams: session.getAllowedTeams(),
+            joinLocked: session.joinLocked,
+        });
     };
+
+    adminNsp.use((socket, next) => {
+        if (process.env.ALLOW_REMOTE_ADMIN === 'true' || isHostMachineAddress(socket.handshake.address)) {
+            return next();
+        }
+        return next(new Error('Unauthorized: /admin restricted to host machine'));
+    });
 
     adminNsp.on('connection', (socket) => {
         console.log('[Admin] Connected:', socket.id);
@@ -150,8 +173,13 @@ function createServer() {
             }
         });
 
-        socket.on(EVENTS.ADMIN_LOCK_JOINS, ({ locked }) => {
-            session.setJoinLocked(locked);
+        socket.on(EVENTS.ADMIN_LOCK_JOINS, ({ locked } = {}, callback) => {
+            session.setJoinLocked(!!locked);
+            adminNsp.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
+            emitTeamListToPlayers();
+            if (typeof callback === 'function') {
+                callback({ joinLocked: session.joinLocked });
+            }
         });
 
         socket.on(EVENTS.ADMIN_CLEAR_PLAYERS, () => {
@@ -236,11 +264,14 @@ function createServer() {
 
         // Send current round state and synced team picker list
         socket.emit(EVENTS.SERVER_ROUND_STATE, { state: session.roundState, roundNumber: session.roundNumber });
-        socket.emit(EVENTS.SERVER_TEAM_LIST, { teams: session.getAllowedTeams() });
+        socket.emit(EVENTS.SERVER_TEAM_LIST, {
+            teams: session.getAllowedTeams(),
+            joinLocked: session.joinLocked,
+        });
 
         // Join
-        socket.on(EVENTS.PLAYER_JOIN, ({ teamName }, callback) => {
-            const result = session.addPlayer(socket.id, teamName);
+        socket.on(EVENTS.PLAYER_JOIN, ({ teamName, clientToken } = {}, callback) => {
+            const result = session.addPlayer(socket.id, teamName, clientToken);
             if (typeof callback === 'function') {
                 callback(result);
             }
@@ -265,6 +296,8 @@ function createServer() {
                     teamName: result.teamName,
                     rank: result.rank,
                     timestamp: result.timestamp,
+                    reactionMs: result.reactionMs,
+                    suspicious: result.suspicious,
                 });
                 // Send updated round state so rankings refresh in real-time
                 adminNsp.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
@@ -283,10 +316,29 @@ function createServer() {
             }
         });
 
-        // Name change request
-        socket.on(EVENTS.PLAYER_REQUEST_NAME_CHANGE, ({ newName }) => {
+        // Name change request (throttled: max 1 active pending request & 5s cooldown per socket)
+        socket.on(EVENTS.PLAYER_REQUEST_NAME_CHANGE, ({ newName } = {}) => {
             const player = session.getPlayerBySocketId(socket.id);
             if (!player) return;
+
+            for (const req of pendingNameChanges.values()) {
+                if (req.socketId === socket.id) {
+                    socket.emit(EVENTS.SERVER_NAME_CHANGE_RESULT, {
+                        approved: false, reason: 'A rename request is already pending.',
+                    });
+                    return;
+                }
+            }
+
+            const now = Date.now();
+            const last = lastRenameAt.get(socket.id) || 0;
+            if (now - last < 5000) {
+                socket.emit(EVENTS.SERVER_NAME_CHANGE_RESULT, {
+                    approved: false, reason: 'Please wait a few seconds before trying again.',
+                });
+                return;
+            }
+            lastRenameAt.set(socket.id, now);
 
             const trimmed = (newName || '').trim();
             if (!trimmed || trimmed.length > 30) {

@@ -21,10 +21,28 @@
     let teamName = '';
     let hasBuzzed = false;
 
+    function getOrCreateClientToken() {
+        const key = 'zenith-client-token';
+        let token = localStorage.getItem(key);
+        if (token) return token;
+        if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+            const bytes = new Uint8Array(16);
+            window.crypto.getRandomValues(bytes);
+            token = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+        } else {
+            token = Date.now().toString(36) + '_' + Math.random().toString(36).slice(2);
+        }
+        localStorage.setItem(key, token);
+        return token;
+    }
+
+    const clientToken = getOrCreateClientToken();
+
     // ── DOM References ──
     const $joinScreen = document.getElementById('join-screen');
     const $buzzerScreen = document.getElementById('buzzer-screen');
     const $teamInput = document.getElementById('team-name-input');
+    const $joinLockedBanner = document.getElementById('join-locked-banner');
     const $teamPicker = document.getElementById('team-picker');
     const $teamPickerList = document.getElementById('team-picker-list');
     const $btnJoin = document.getElementById('btn-join');
@@ -42,10 +60,9 @@
 
         socket.on('connect', () => {
             console.log('[Player] Connected:', socket.id);
-            // Auto-rejoin if team name is saved from a previous session
-            const saved = localStorage.getItem('zenith-team');
-            if (saved && !teamName) {
-                autoRejoin(saved);
+            const activeOrSaved = teamName || localStorage.getItem('zenith-team');
+            if (activeOrSaved) {
+                autoRejoin(activeOrSaved);
             }
         });
 
@@ -54,7 +71,7 @@
         });
 
         socket.on(EVENTS.SERVER_TEAM_LIST, (data) => {
-            renderTeamPicker((data && data.teams) || []);
+            renderTeamPicker((data && data.teams) || [], !!(data && data.joinLocked));
         });
 
         socket.on(EVENTS.SERVER_BUZZ_RANK, (data) => {
@@ -93,6 +110,10 @@
 
     // ── Join Flow ──
     function joinWithTeamName(name) {
+        if (!socket || !socket.connected) {
+            showError('Not connected to buzzer server yet. Retrying...');
+            return;
+        }
         if (!name) {
             showError('Please enter a team name.');
             return;
@@ -105,15 +126,15 @@
         $btnJoin.disabled = true;
         $btnJoin.textContent = 'Joining...';
 
-        socket.emit(EVENTS.PLAYER_JOIN, { teamName: name }, (result) => {
-            if (result.success) {
+        socket.emit(EVENTS.PLAYER_JOIN, { teamName: name, clientToken }, (result) => {
+            if (result && result.success) {
                 teamName = result.teamName;
                 localStorage.setItem('zenith-team', teamName);
                 $teamLabel.textContent = teamName;
                 $joinScreen.classList.add('hidden');
                 $buzzerScreen.classList.remove('hidden');
             } else {
-                showError(result.error || 'Could not join. Try again.');
+                showError((result && result.error) || 'Could not join. Try again.');
                 $btnJoin.disabled = false;
                 $btnJoin.textContent = 'Join Game';
             }
@@ -124,7 +145,17 @@
         joinWithTeamName($teamInput.value.trim());
     }
 
-    function renderTeamPicker(teams) {
+    function renderTeamPicker(teams, joinLocked) {
+        if ($joinLockedBanner) {
+            $joinLockedBanner.classList.toggle('hidden', !joinLocked);
+        }
+        if ($teamInput) {
+            $teamInput.disabled = !!joinLocked;
+        }
+        if ($btnJoin && !teamName) {
+            $btnJoin.disabled = !!joinLocked;
+            $btnJoin.textContent = joinLocked ? 'Joining Locked' : 'Join Game';
+        }
         if (!$teamPicker || !$teamPickerList) return;
         if (!Array.isArray(teams) || teams.length === 0) {
             $teamPicker.classList.add('hidden');
@@ -142,6 +173,9 @@
             btn.style.alignItems = 'center';
             btn.style.justifyContent = 'space-between';
             btn.style.borderLeft = '4px solid ' + (t.color || '#06b6d4');
+            if (t.taken) {
+                btn.style.opacity = '0.55';
+            }
 
             const nameSpan = document.createElement('span');
             nameSpan.textContent = t.name;
@@ -149,8 +183,8 @@
 
             const statusSpan = document.createElement('span');
             statusSpan.className = 'text-xs';
-            statusSpan.style.opacity = t.taken ? '0.6' : '0.85';
-            statusSpan.textContent = t.taken ? 'Online (Rejoin)' : 'Tap to Join';
+            statusSpan.style.opacity = t.taken ? '0.75' : '0.85';
+            statusSpan.textContent = t.taken ? 'In Use' : joinLocked ? 'Locked' : 'Tap to Join';
             btn.appendChild(statusSpan);
 
             btn.addEventListener('click', () => joinWithTeamName(t.name));
@@ -169,7 +203,7 @@
 
     // Auto-rejoin with saved team name
     function autoRejoin(name) {
-        socket.emit(EVENTS.PLAYER_JOIN, { teamName: name }, (result) => {
+        socket.emit(EVENTS.PLAYER_JOIN, { teamName: name, clientToken }, (result) => {
             if (result.success) {
                 teamName = result.teamName;
                 $teamLabel.textContent = teamName;

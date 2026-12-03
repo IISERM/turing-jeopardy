@@ -1,22 +1,29 @@
 import React from 'react';
 import { Check, Lock, X } from 'lucide-react';
 import type { Team } from '../../types/game';
-import type { NameChangeRequest } from '../../hooks/useBuzzer';
+import type { ConnectedTeam, NameChangeRequest } from '../../hooks/useBuzzer';
 
 interface HostBuzzerStatusRowsProps {
   pendingNameChanges: NameChangeRequest[];
   lockedOutTeams: Team[];
+  registeredPlayers: ConnectedTeam[];
+  showRoster: boolean;
   approveNameChange: (requestId: string) => void;
   denyNameChange: (requestId: string) => void;
+  removePlayer: (teamName: string) => void;
 }
 
 export const HostBuzzerStatusRows: React.FC<HostBuzzerStatusRowsProps> = ({
   pendingNameChanges,
   lockedOutTeams,
+  registeredPlayers,
+  showRoster,
   approveNameChange,
   denyNameChange,
+  removePlayer,
 }) => {
-  if (pendingNameChanges.length === 0 && lockedOutTeams.length === 0) return null;
+  const showPlayers = showRoster && registeredPlayers.length > 0;
+  if (pendingNameChanges.length === 0 && lockedOutTeams.length === 0 && !showPlayers) return null;
 
   return (
     <>
@@ -68,6 +75,34 @@ export const HostBuzzerStatusRows: React.FC<HostBuzzerStatusRowsProps> = ({
               className="px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-rose-200 font-semibold"
             >
               {t.name}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {showPlayers && (
+        <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-host-hairline text-[11px]">
+          <span className="font-bold uppercase tracking-wider text-slate-400">Devices:</span>
+          {registeredPlayers.map((p) => (
+            <span
+              key={p.socketId}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border ${
+                p.online
+                  ? 'bg-host-canvas border-host-hairline text-slate-200'
+                  : 'bg-host-canvas/50 border-host-hairline/50 text-slate-500'
+              }`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${p.online ? 'bg-award' : 'bg-slate-600'}`} />
+              <span className="truncate max-w-[110px]">{p.teamName}</span>
+              <button
+                type="button"
+                onClick={() => removePlayer(p.teamName)}
+                title={`Kick / reset device lock for ${p.teamName}`}
+                aria-label={`Remove ${p.teamName}`}
+                className="text-slate-400 hover:text-deduct ml-0.5"
+              >
+                <X className="w-3 h-3" />
+              </button>
             </span>
           ))}
         </div>

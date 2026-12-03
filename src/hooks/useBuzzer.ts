@@ -11,6 +11,8 @@ export interface BuzzEntry {
   teamName: string;
   rank: number;
   timestamp: string;
+  reactionMs?: number | null;
+  suspicious?: boolean;
 }
 
 export interface ConnectedTeam {
@@ -31,6 +33,7 @@ interface RoundStatePayload {
   roundNumber: number;
   state: BuzzerRoundState;
   buzzes: BuzzEntry[];
+  joinLocked?: boolean;
 }
 
 export interface SyncableTeam {
@@ -45,9 +48,11 @@ export interface UseBuzzerResult {
   serverOrigin: string;
   setServerOrigin: (originOrPort: string) => void;
   roundState: BuzzerRoundState;
+  joinLocked: boolean;
   buzzedTeam: string | null;
   buzzQueue: BuzzEntry[];
   connectedTeams: ConnectedTeam[];
+  registeredPlayers: ConnectedTeam[];
   pendingNameChanges: NameChangeRequest[];
   teamAliases: Record<string, string>;
   openBuzzer: () => void;
@@ -55,6 +60,8 @@ export interface UseBuzzerResult {
   reopenBuzzer: (excludedTeams: string[]) => void;
   closeBuzzer: () => void;
   resetBuzzer: () => void;
+  setJoinLocked: (locked: boolean) => void;
+  removePlayer: (teamName: string) => void;
   syncTeams: (teams: SyncableTeam[]) => void;
   approveNameChange: (requestId: string) => void;
   denyNameChange: (requestId: string) => void;
@@ -143,7 +150,9 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
   const [isConnected, setIsConnected] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [roundState, setRoundState] = useState<BuzzerRoundState>(EVENTS.ROUND_IDLE);
+  const [joinLocked, setJoinLockedState] = useState(false);
   const [buzzQueue, setBuzzQueue] = useState<BuzzEntry[]>([]);
+  const [registeredPlayers, setRegisteredPlayers] = useState<ConnectedTeam[]>([]);
   const [connectedTeams, setConnectedTeams] = useState<ConnectedTeam[]>([]);
   const [pendingNameChanges, setPendingNameChanges] = useState<NameChangeRequest[]>([]);
   const [teamAliases, setTeamAliases] = useState<Record<string, string>>(() => {
@@ -201,6 +210,9 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
 
     socket.on(EVENTS.SERVER_ROUND_STATE, (data: RoundStatePayload) => {
       setRoundState(data.state);
+      if (typeof data.joinLocked === 'boolean') {
+        setJoinLockedState(data.joinLocked);
+      }
       const sorted = [...(data.buzzes ?? [])].sort((a, b) => a.rank - b.rank);
       setBuzzQueue(sorted);
     });
@@ -215,7 +227,9 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
     });
 
     socket.on(EVENTS.SERVER_PLAYER_LIST, (players: ConnectedTeam[]) => {
-      setConnectedTeams((players ?? []).filter((p) => p.online));
+      const list = players ?? [];
+      setRegisteredPlayers(list);
+      setConnectedTeams(list.filter((p) => p.online));
     });
 
     socket.on(EVENTS.SERVER_NAME_CHANGE_REQUEST, (req: NameChangeRequest) => {
@@ -245,6 +259,19 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
 
   const resetBuzzer = useCallback(() => {
     socketRef.current?.emit(EVENTS.ADMIN_RESET_ROUND);
+  }, []);
+
+  const setJoinLocked = useCallback((locked: boolean) => {
+    setJoinLockedState(locked);
+    socketRef.current?.emit(EVENTS.ADMIN_LOCK_JOINS, { locked }, (res?: { joinLocked?: boolean }) => {
+      if (typeof res?.joinLocked === 'boolean') {
+        setJoinLockedState(res.joinLocked);
+      }
+    });
+  }, []);
+
+  const removePlayer = useCallback((teamName: string) => {
+    socketRef.current?.emit(EVENTS.ADMIN_REMOVE_PLAYER, { teamName });
   }, []);
 
   const syncTeams = useCallback((teams: SyncableTeam[]) => {
@@ -336,9 +363,11 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
     serverOrigin,
     setServerOrigin,
     roundState,
+    joinLocked,
     buzzedTeam,
     buzzQueue,
     connectedTeams,
+    registeredPlayers,
     pendingNameChanges,
     teamAliases,
     openBuzzer,
@@ -346,6 +375,8 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
     reopenBuzzer,
     closeBuzzer,
     resetBuzzer,
+    setJoinLocked,
+    removePlayer,
     syncTeams,
     approveNameChange,
     denyNameChange,

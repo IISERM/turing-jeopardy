@@ -11,8 +11,9 @@ class Session {
         this.roundState = ROUND_IDLE;
         this.buzzes = [];          // Ordered array of { teamName, timestamp, rank }
         this.rounds = [];          // History: [{ roundNumber, buzzes }]
-        this.players = new Map();  // Map<socketId, { teamName, joinOrder, buzzed, online }>
+        this.players = new Map();  // Map<socketId, { teamName, joinOrder, buzzed, online, clientToken }>
         this.allowedTeams = [];    // Synced from Host: [{ id, name, color }]
+        this.roundOpenedAt = null; // process.hrtime.bigint() when round opened
         this.joinLocked = false;
         this.joinCounter = 0;
     }
@@ -41,11 +42,7 @@ class Session {
 
     // ── Player Management ──
 
-    addPlayer(socketId, teamName) {
-        if (this.joinLocked) {
-            return { success: false, error: 'Joining is currently locked.' };
-        }
-
+    addPlayer(socketId, teamName, clientToken) {
         // Validate team name
         const trimmed = (teamName || '').trim();
         if (!trimmed) {
@@ -55,10 +52,21 @@ class Session {
             return { success: false, error: 'Team name must be 30 characters or less.' };
         }
 
-        // Check if same name exists (reconnecting player)
+        const token = typeof clientToken === 'string' && clientToken.trim() ? clientToken.trim() : null;
+
+        // Check if same name exists (reconnecting player vs hijack attempt)
         for (const [oldSocketId, player] of this.players) {
             if (player.teamName.toLowerCase() === trimmed.toLowerCase()) {
-                // Replace old socket entry with new one (reconnection)
+                const tokenMatches = !!(player.clientToken && token && player.clientToken === token);
+
+                if (player.online && !tokenMatches) {
+                    return { success: false, error: 'Team is already connected on another device.' };
+                }
+                if (this.joinLocked && player.clientToken && !tokenMatches) {
+                    return { success: false, error: 'Joining is locked — device mismatch. Ask host to unlock.' };
+                }
+
+                // Replace old socket entry with new one (verified reconnection or unlocked offline takeover)
                 this.players.delete(oldSocketId);
                 const existingOrder = player.joinOrder;
                 this.players.set(socketId, {
@@ -66,9 +74,14 @@ class Session {
                     joinOrder: existingOrder,
                     buzzed: player.buzzed,
                     online: true,
+                    clientToken: token || player.clientToken,
                 });
                 return { success: true, teamName: player.teamName, joinOrder: existingOrder };
             }
+        }
+
+        if (this.joinLocked) {
+            return { success: false, error: 'Joining is currently locked.' };
         }
 
         this.joinCounter++;
@@ -77,6 +90,7 @@ class Session {
             joinOrder: this.joinCounter,
             buzzed: false,
             online: true,
+            clientToken: token,
         });
 
         return { success: true, teamName: trimmed, joinOrder: this.joinCounter };
@@ -113,7 +127,8 @@ class Session {
     getPlayerList() {
         const list = [];
         for (const [socketId, player] of this.players) {
-            list.push({ socketId, ...player });
+            const { clientToken: _token, ...publicPlayer } = player;
+            list.push({ socketId, ...publicPlayer });
         }
         return list.sort((a, b) => a.joinOrder - b.joinOrder);
     }
@@ -166,6 +181,7 @@ class Session {
     openBuzzer() {
         if (this.roundState === ROUND_OPEN) return false;
         this.roundState = ROUND_OPEN;
+        this.roundOpenedAt = process.hrtime.bigint();
         this.buzzes = [];
         // Reset buzzed flag for all players
         for (const [, player] of this.players) {
@@ -181,6 +197,7 @@ class Session {
                 .filter(Boolean)
         );
         this.roundState = ROUND_OPEN;
+        this.roundOpenedAt = process.hrtime.bigint();
         this.buzzes = [];
         for (const [, player] of this.players) {
             player.buzzed = excluded.has(player.teamName.toLowerCase());
@@ -196,6 +213,7 @@ class Session {
 
     resetRound() {
         this.roundState = ROUND_IDLE;
+        this.roundOpenedAt = null;
         this.buzzes = [];
         for (const [, player] of this.players) {
             player.buzzed = false;
@@ -211,6 +229,7 @@ class Session {
         });
         this.roundNumber++;
         this.roundState = ROUND_IDLE;
+        this.roundOpenedAt = null;
         this.buzzes = [];
         for (const [, player] of this.players) {
             player.buzzed = false;
@@ -237,11 +256,17 @@ class Session {
         player.buzzed = true;
         const rank = this.buzzes.length + 1;
         const timestamp = process.hrtime.bigint();
+        const reactionMs = this.roundOpenedAt
+            ? Math.max(0, Number((timestamp - this.roundOpenedAt) / 1000000n))
+            : null;
+        const suspicious = reactionMs !== null && reactionMs < 80;
 
         const buzz = {
             teamName: player.teamName,
             timestamp: timestamp.toString(),
             rank: rank,
+            reactionMs,
+            suspicious,
         };
 
         this.buzzes.push(buzz);
@@ -255,6 +280,7 @@ class Session {
             roundNumber: this.roundNumber,
             state: this.roundState,
             buzzes: this.buzzes,
+            joinLocked: this.joinLocked,
         };
     }
 
