@@ -7,7 +7,7 @@ A studio-grade, broadcast television game show engine engineered for live progra
 ## Highlights
 
 - **Dual-Screen Broadcast Architecture**: Run `/stage` full-screen on a projector or external display while managing the game from `/host` on an operator laptop.
-- **Zero-Backend Realtime Sync**: Operates entirely client-side using the browser's native `BroadcastChannel` API. No servers, WebSockets, or internet connection required during live events.
+- **Zero-Backend Core + Optional LAN Buzzer Server**: Board state syncs locally via the browser's `BroadcastChannel` API, with an optional standalone Node.js + Socket.IO server (`buzzer-server/`) for live mobile/laptop team buzzers over local Wi-Fi.
 - **Broadcast Television Game Show Aesthetic**: High-contrast royal blue and studio gold visual design, fluid 3D tile-to-clue flips, Daily Double stingers, animated score tickers, and countdown timer bars.
 - **Tactile Operator Console**:
   - Live mini-grid mirror with Daily Double indicators.
@@ -41,6 +41,14 @@ A studio-grade, broadcast television game show engine engineered for live progra
                                    │ • Code Snippets & Wagers    │
                                    │ • Import / Export JSON      │
                                    └─────────────────────────────┘
+
+┌─────────────────────────────────┐        Socket.IO (/admin)      ┌─────────────────────────────────┐
+│  buzzer-server (Node.js :3000)  │ ◄────────────────────────────► │   /host & /stage (useBuzzer)    │
+├─────────────────────────────────┤                                ├─────────────────────────────────┤
+│ • Serves Player UI (LAN HTTP)   │        Socket.IO (/player)     │ • Auto Arm / Reset on Clues     │
+│ • Nanosecond Buzz Ordering      │ ◄────────────────────────────► │ • Audio Ducking + Buzz SFX      │
+│ • Team Queue & Reconnection     │   Phones / Laptops on Wi-Fi    │ • Stage 1st / 2nd / 3rd Banner  │
+└─────────────────────────────────┘                                └─────────────────────────────────┘
 ```
 
 ---
@@ -82,6 +90,40 @@ npm run dev
 
 Open `http://localhost:5173/#/host` in your browser.
 
+### Live LAN Buzzer System (Optional)
+
+Run the standalone Socket.IO buzzer server alongside the frontend so contestant teams can buzz in from their phones or laptops over the same local Wi-Fi network (no internet connection required):
+
+```bash
+cd buzzer-server
+npm install
+node server.js
+```
+
+On startup, the server prints the host's local LAN IP and join URL to the terminal:
+
+```text
+[Server] Buzzer server listening on port 3000
+[Server] Local URL:       http://localhost:3000
+[Server] Local LAN IP:    192.168.x.x
+[Server] Player Join URL: http://192.168.x.x:3000
+```
+
+#### Audience / Player Procedure
+
+1. **Connect to the Same Wi-Fi / LAN**: Each team connects one phone or laptop to the same local network as the host machine.
+2. **Open the Join URL**: Open the printed `Player Join URL` (`http://<LAN-IP>:3000`) in any mobile or desktop browser.
+3. **Enter Team Name**: Type the team name (max 30 characters) and tap **Join Game**.
+   - Team names persist in `localStorage`, so refreshing the page or reconnecting after a brief Wi-Fi drop automatically rejoins the same team slot.
+4. **Wait for the Clue**: While the host is on the board, the buzzer stays locked (`Waiting for round to start...`).
+5. **Buzz In**: As soon as a clue opens (`CLUE_OPEN`), the host console automatically arms all buzzers and the player button activates with **BUZZ NOW!**
+   - Tap **BUZZ!** once per clue. The server records nanosecond-precision timestamps (`process.hrtime.bigint()`) and immediately displays the team's placement (`1st Place!`, `2nd Place`, `3rd Place`, or `#N`).
+   - On the first buzz lock-in, background music pauses automatically, a buzz sound plays, and the Stage screen highlights the 1st-place team (plus 2nd/3rd in the queue).
+6. **Next Clue**: Closing or clearing the clue automatically resets all buzzers to idle for the next question.
+
+> [!NOTE]
+> `HostView` and `StageView` connect to `http://localhost:3000/admin` by default. Ensure the host browser runs on the same machine as `buzzer-server` (or override the `adminUrl` argument passed to `useBuzzer()`).
+
 ### Production Build
 
 ```bash
@@ -99,6 +141,8 @@ npm run preview
 | Shortcut | Context | Action |
 | :--- | :--- | :--- |
 | **Spacebar** | `/host` (Clue Open) | Start / pause clue countdown timer |
+| **`B`** | `/host` | Manually arm / open LAN buzzers |
+| **`R`** | `/host` | Manually reset LAN buzzer queue to idle |
 | **`1`** | `/host` | Play Intro Theme (loopable) |
 | **`2`** | `/host` | Play Category Reveal SFX |
 | **`3`** | `/host` | Play Clue Tile Select SFX |
@@ -151,6 +195,10 @@ Question packs are clean, portable JSON files. A sample question pack is provide
 ## Project Structure
 
 ```
+├── buzzer-server/                # Standalone Node.js + Socket.IO LAN buzzer server
+│   ├── public-player/            # Mobile/desktop player web UI & assets
+│   ├── server.js                 # Express + Socket.IO (/admin & /player namespaces)
+│   └── session.js                # Round state machine & nanosecond buzz queue
 ├── docs/                         # Project architecture & design docs
 │   ├── AGENTS.md                 # Agent rules & tech stack specifications
 │   ├── DESIGN_GUIDELINES.md      # UI guidelines, anti-slop rules & tokens
@@ -161,10 +209,14 @@ Question packs are clean, portable JSON files. A sample question pack is provide
 ├── src/
 │   ├── components/
 │   │   ├── editor/               # Question pack editor components
-│   │   ├── host/                 # Host console components (mini grid, scoring, SFX, history)
-│   │   └── stage/                # Stage projector components (board grid, modals, podiums)
+│   │   ├── host/                 # Host console components (mini grid, scoring, SFX, buzzer, history)
+│   │   └── stage/                # Stage projector components (board grid, modals, buzzer banner, podiums)
 │   ├── data/
 │   │   └── samplePack.ts         # Default computer science question pack
+│   ├── hooks/
+│   │   └── useBuzzer.ts          # Socket.IO /admin React hook for buzzer state & controls
+│   ├── shared/
+│   │   └── events.js             # Shared Socket.IO event constants (server + frontend)
 │   ├── store/
 │   │   └── useGameStore.ts       # Zustand store with BroadcastChannel sync & event logging
 │   ├── types/

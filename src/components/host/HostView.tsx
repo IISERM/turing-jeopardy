@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
+import { useBuzzer } from '../../hooks/useBuzzer';
 import { SoundEffectKey } from '../../types/game';
 import { MiniGridMirror } from './MiniGridMirror';
 import { AdjudicatorPanel } from './AdjudicatorPanel';
@@ -27,11 +28,48 @@ export const HostView: React.FC = () => {
     activeClue,
     setRound,
     triggerSfx,
+    triggerBuzzAudio,
     toggleTimer,
     tickTimer,
   } = useGameStore();
 
+  const buzzer = useBuzzer();
   const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const prevBuzzedTeamRef = useRef<string | null>(null);
+  const autoArmedKeyRef = useRef<string | null>(null);
+  const hadActiveClueRef = useRef(false);
+
+  // Audio Sync: pause/duck background music and play buzz SFX on first lock-in
+  useEffect(() => {
+    if (prevBuzzedTeamRef.current === null && buzzer.buzzedTeam !== null) {
+      triggerBuzzAudio();
+    }
+    prevBuzzedTeamRef.current = buzzer.buzzedTeam;
+  }, [buzzer.buzzedTeam, triggerBuzzAudio]);
+
+  // Automatic Buzzer State: arm on CLUE_OPEN, reset when returning to board
+  useEffect(() => {
+    if (activeClue) {
+      hadActiveClueRef.current = true;
+      if (activeClue.phase === 'CLUE_OPEN' && buzzer.isConnected) {
+        const clueKey = `${activeClue.clue.id}:${activeClue.phase}`;
+        if (autoArmedKeyRef.current !== clueKey) {
+          autoArmedKeyRef.current = clueKey;
+          buzzer.openBuzzer();
+        }
+      }
+    } else if (hadActiveClueRef.current) {
+      hadActiveClueRef.current = false;
+      autoArmedKeyRef.current = null;
+      buzzer.resetBuzzer();
+    }
+  }, [
+    activeClue?.clue.id,
+    activeClue?.phase,
+    buzzer.isConnected,
+    buzzer.openBuzzer,
+    buzzer.resetBuzzer,
+  ]);
 
   // 1-Second Master Countdown Ticker driven by Host Console
   useEffect(() => {
@@ -56,11 +94,17 @@ export const HostView: React.FC = () => {
       } else if (e.code === 'Space' && activeClue) {
         e.preventDefault();
         toggleTimer();
+      } else if (e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        buzzer.openBuzzer();
+      } else if (e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        buzzer.resetBuzzer();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeClue, triggerSfx, toggleTimer]);
+  }, [activeClue, triggerSfx, toggleTimer, buzzer.openBuzzer, buzzer.resetBuzzer]);
 
   const openProjectorWindow = () => {
     window.open(
@@ -103,7 +147,7 @@ export const HostView: React.FC = () => {
             }`}
             style={{ scrollbarWidth: 'thin' }}
           >
-            <AdjudicatorPanel />
+            <AdjudicatorPanel buzzer={buzzer} />
           </div>
 
           {/* Metro-Line Live History Tracker */}

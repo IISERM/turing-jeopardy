@@ -3,8 +3,20 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
 import { Sparkles, Volume2, Timer, CheckCircle2 } from 'lucide-react';
 import { DailyDoubleBanner } from './DailyDoubleBanner';
+import { StageBuzzerBanner } from './StageBuzzerBanner';
+import type { BuzzEntry, BuzzerRoundState } from '../../hooks/useBuzzer';
 
-export const ClueModal: React.FC = () => {
+interface ClueModalProps {
+  buzzedTeam: string | null;
+  buzzQueue: BuzzEntry[];
+  roundState: BuzzerRoundState;
+}
+
+export const ClueModal: React.FC<ClueModalProps> = ({
+  buzzedTeam,
+  buzzQueue,
+  roundState,
+}) => {
   const { activeClue, teams, boardControlTeamId } = useGameStore();
   if (!activeClue) return null;
 
@@ -126,8 +138,15 @@ export const ClueModal: React.FC = () => {
           )}
         </div>
 
-        {/* ── Bottom: Answer Reveal Banner ── */}
-        <div className="shrink-0 min-h-[96px] flex items-center justify-center px-10 pb-10">
+        {/* ── Bottom: Buzzer Banner + Answer Reveal Banner ── */}
+        <div className="shrink-0 min-h-[96px] flex flex-col items-center justify-center gap-3 px-10 pb-8">
+          {phase !== 'ANSWER_REVEALED' && (
+            <StageBuzzerBanner
+              buzzedTeam={buzzedTeam}
+              buzzQueue={buzzQueue}
+              roundState={roundState}
+            />
+          )}
           {phase === 'ANSWER_REVEALED' && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}

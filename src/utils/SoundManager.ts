@@ -15,7 +15,10 @@ const SOUND_MAP: Record<SoundEffectKey, SoundConfig> = {
   correct: { src: '/audio/correct.mp3' },
   wrong: { src: '/audio/wrong.mp3' },
   final_think: { src: '/audio/final_think.mp3', loop: false },
+  buzz: { src: '/audio/buzz.mp3' },
 };
+
+const BG_MUSIC_KEYS: SoundEffectKey[] = ['intro_theme', 'final_think'];
 
 class SoundManager {
   private audioElements: Partial<Record<SoundEffectKey, HTMLAudioElement>> = {};
@@ -25,6 +28,8 @@ class SoundManager {
   private isMuted = false;
   private activeOscillators: OscillatorNode[] = [];
   private activeGainNodes: GainNode[] = [];
+  private bgOscillators: OscillatorNode[] = [];
+  private bgGainNodes: GainNode[] = [];
   private activeTimeouts: ReturnType<typeof setTimeout>[] = [];
   private playSessionId = 0;
 
@@ -115,6 +120,7 @@ class SoundManager {
       } catch {}
     });
     this.activeOscillators = [];
+    this.bgOscillators = [];
 
     // Zero and disconnect all note gain nodes
     this.activeGainNodes.forEach((gain) => {
@@ -125,6 +131,7 @@ class SoundManager {
       } catch {}
     });
     this.activeGainNodes = [];
+    this.bgGainNodes = [];
 
     // Completely zero master gain and suspend AudioContext
     if (this.masterGainNode && this.audioCtx) {
@@ -134,6 +141,43 @@ class SoundManager {
         this.audioCtx.suspend().catch(() => {});
       }
     }
+  }
+
+  /** Pause any active background music audio elements and DOM <audio> tags */
+  public pauseBackgroundMusic() {
+    BG_MUSIC_KEYS.forEach((key) => {
+      const audio = this.audioElements[key];
+      if (audio && !audio.paused) {
+        audio.pause();
+      }
+    });
+
+    if (typeof document !== 'undefined') {
+      document.querySelectorAll('audio').forEach((el) => {
+        if (!el.paused) {
+          el.pause();
+        }
+      });
+    }
+
+    this.bgOscillators.forEach((osc) => {
+      try {
+        osc.stop(0);
+      } catch {}
+      try {
+        osc.disconnect();
+      } catch {}
+    });
+    this.bgOscillators = [];
+
+    this.bgGainNodes.forEach((gain) => {
+      try {
+        gain.gain.cancelScheduledValues(0);
+        gain.gain.setValueAtTime(0, 0);
+        gain.disconnect();
+      } catch {}
+    });
+    this.bgGainNodes = [];
   }
 
   public play(key: SoundEffectKey, stopAllFirst = false) {
@@ -197,6 +241,10 @@ class SoundManager {
 
       this.activeOscillators.push(osc);
       this.activeGainNodes.push(noteGain);
+      if (BG_MUSIC_KEYS.includes(key)) {
+        this.bgOscillators.push(osc);
+        this.bgGainNodes.push(noteGain);
+      }
 
       osc.onended = () => {
         const oIdx = this.activeOscillators.indexOf(osc);
@@ -252,6 +300,10 @@ class SoundManager {
         [523.25, 392, 440, 349.23].forEach((f, i) =>
           playTone(f, i * 0.25, 0.22, 'triangle')
         );
+        break;
+      case 'buzz':
+        playTone(659.25, 0, 0.14, 'square');
+        playTone(987.77, 0.06, 0.26, 'triangle');
         break;
     }
   }

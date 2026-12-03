@@ -15,7 +15,8 @@ export type SoundEffectKey =
   | 'times_up'         // Auto on timer expire
   | 'correct'          // Hotkey 6
   | 'wrong'            // Hotkey 7
-  | 'final_think';     // Hotkey 8 (30s Final Jeopardy music)
+  | 'final_think'      // Hotkey 8 (30s Final Jeopardy music)
+  | 'buzz';            // Player buzzer lock-in sound
 
 export interface Clue {
   id: string;
@@ -121,5 +122,6 @@ export interface GameHistoryEvent {
 export type SyncMessage =
   | { type: 'STATE_UPDATE'; payload: Partial<GameState> }
   | { type: 'PLAY_SFX'; payload: { key: SoundEffectKey; stopAll?: boolean } }
+  | { type: 'PAUSE_BG_AUDIO' }
   | { type: 'STOP_ALL_SFX' }
   | { type: 'REQUEST_FULL_SYNC' };

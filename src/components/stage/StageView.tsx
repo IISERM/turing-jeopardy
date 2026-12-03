@@ -1,12 +1,15 @@
 import React, { useEffect } from 'react';
 import { useGameStore } from '../../store/useGameStore';
+import { useBuzzer } from '../../hooks/useBuzzer';
 import { BoardGrid } from './BoardGrid';
 import { ClueModal } from './ClueModal';
 import { FinalJeopardyStage } from './FinalJeopardyStage';
 import { ScoreboardDock } from './ScoreboardDock';
+import { StageBuzzerBanner } from './StageBuzzerBanner';
 
 export const StageView: React.FC = () => {
-  const { currentRound } = useGameStore();
+  const { currentRound, activeClue } = useGameStore();
+  const { buzzedTeam, buzzQueue, roundState } = useBuzzer();
 
   // Request fresh state from Host when Projector Stage window first opens
   useEffect(() => {
@@ -31,7 +34,22 @@ export const StageView: React.FC = () => {
       </main>
 
       {/* ── Active Clue / Daily Double Overlay Modal ── */}
-      <ClueModal />
+      <ClueModal
+        buzzedTeam={buzzedTeam}
+        buzzQueue={buzzQueue}
+        roundState={roundState}
+      />
+
+      {/* ── Stage Buzzer Banner when no clue modal is open ── */}
+      {!activeClue && (buzzedTeam || roundState === 'OPEN') && (
+        <div className="fixed bottom-28 left-1/2 -translate-x-1/2 z-30 w-full max-w-4xl px-6 flex justify-center pointer-events-none">
+          <StageBuzzerBanner
+            buzzedTeam={buzzedTeam}
+            buzzQueue={buzzQueue}
+            roundState={roundState}
+          />
+        </div>
+      )}
 
       {/* ── Persistent Bottom Scoreboard Dock (fixed height, never shrinks) ── */}
       <ScoreboardDock />

@@ -43,6 +43,7 @@ export interface GameActions {
   setBoardControl: (teamId: string | null) => void;
   setFinalPhase: (phase: GameState['finalPhase']) => void;
   triggerSfx: (key: SoundEffectKey, stopAll?: boolean) => void;
+  triggerBuzzAudio: () => void;
   stopAllSfx: () => void;
   setAudioConfig: (volume: number, isMuted: boolean) => void;
   resetGame: () => void;
@@ -401,6 +402,12 @@ export const useGameStore = create<GameState & GameActions>()(
 
         triggerSfx: (key, stopAll = false) => playAndBroadcastSfx(key, stopAll),
 
+        triggerBuzzAudio: () => {
+          soundManager.pauseBackgroundMusic();
+          channel?.postMessage({ type: 'PAUSE_BG_AUDIO' } satisfies SyncMessage);
+          playAndBroadcastSfx('buzz');
+        },
+
         stopAllSfx: () => {
           soundManager.stopAll();
           channel?.postMessage({ type: 'STOP_ALL_SFX' } satisfies SyncMessage);
@@ -477,6 +484,8 @@ if (channel) {
       useGameStore.getState().applyExternalSync(msg.payload);
     } else if (msg.type === 'PLAY_SFX') {
       soundManager.play(msg.payload.key, msg.payload.stopAll);
+    } else if (msg.type === 'PAUSE_BG_AUDIO') {
+      soundManager.pauseBackgroundMusic();
     } else if (msg.type === 'STOP_ALL_SFX') {
       soundManager.stopAll();
     } else if (msg.type === 'REQUEST_FULL_SYNC') {
