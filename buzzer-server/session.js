@@ -12,8 +12,31 @@ class Session {
         this.buzzes = [];          // Ordered array of { teamName, timestamp, rank }
         this.rounds = [];          // History: [{ roundNumber, buzzes }]
         this.players = new Map();  // Map<socketId, { teamName, joinOrder, buzzed, online }>
+        this.allowedTeams = [];    // Synced from Host: [{ id, name, color }]
         this.joinLocked = false;
         this.joinCounter = 0;
+    }
+
+    setAllowedTeams(teams) {
+        if (!Array.isArray(teams)) return;
+        this.allowedTeams = teams
+            .filter((t) => t && typeof t.name === 'string' && t.name.trim())
+            .map((t) => ({
+                id: String(t.id || t.name),
+                name: t.name.trim().slice(0, 30),
+                color: typeof t.color === 'string' ? t.color : '#06b6d4',
+            }));
+    }
+
+    getAllowedTeams() {
+        const onlineNames = new Set();
+        for (const [, player] of this.players) {
+            if (player.online) onlineNames.add(player.teamName.toLowerCase());
+        }
+        return this.allowedTeams.map((t) => ({
+            ...t,
+            taken: onlineNames.has(t.name.toLowerCase()),
+        }));
     }
 
     // ── Player Management ──
@@ -144,6 +167,20 @@ class Session {
         // Reset buzzed flag for all players
         for (const [, player] of this.players) {
             player.buzzed = false;
+        }
+        return true;
+    }
+
+    reopenBuzzer(excludedTeams = []) {
+        const excluded = new Set(
+            (Array.isArray(excludedTeams) ? excludedTeams : [])
+                .map((n) => String(n || '').trim().toLowerCase())
+                .filter(Boolean)
+        );
+        this.roundState = ROUND_OPEN;
+        this.buzzes = [];
+        for (const [, player] of this.players) {
+            player.buzzed = excluded.has(player.teamName.toLowerCase());
         }
         return true;
     }

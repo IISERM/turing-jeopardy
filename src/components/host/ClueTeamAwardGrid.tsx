@@ -5,11 +5,13 @@ import { Check, X } from 'lucide-react';
 interface ClueTeamAwardGridProps {
   effectivePoints: number;
   deductedTeamIds: string[];
+  buzzedTeamId?: string | null;
 }
 
 export const ClueTeamAwardGrid: React.FC<ClueTeamAwardGridProps> = ({
   effectivePoints,
   deductedTeamIds,
+  buzzedTeamId,
 }) => {
   const { teams, boardControlTeamId, adjudicateClue } = useGameStore();
 
@@ -17,13 +19,20 @@ export const ClueTeamAwardGrid: React.FC<ClueTeamAwardGridProps> = ({
     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 pt-0.5">
       {teams.map((team) => {
         const alreadyDeducted = deductedTeamIds.includes(team.id);
+        const isBuzzed = team.id === buzzedTeamId;
         return (
           <div
             key={team.id}
             className="flex flex-col justify-between p-2 rounded-lg gap-1.5"
             style={{
-              background: 'var(--color-host-canvas)',
-              border: `1px solid ${team.id === boardControlTeamId ? team.color : 'var(--color-host-hairline)'}`,
+              background: isBuzzed ? 'rgba(255,208,38,0.1)' : 'var(--color-host-canvas)',
+              border: `1px solid ${
+                isBuzzed
+                  ? 'var(--color-gold)'
+                  : team.id === boardControlTeamId
+                    ? team.color
+                    : 'var(--color-host-hairline)'
+              }`,
             }}
           >
             <div className="flex items-center justify-between gap-1">
@@ -33,12 +42,18 @@ export const ClueTeamAwardGrid: React.FC<ClueTeamAwardGridProps> = ({
               >
                 {team.name}
               </span>
-              <span
-                className="text-xs tabular-nums text-white/50"
-                style={{ fontFamily: 'var(--font-mono)' }}
-              >
-                {team.score}
-              </span>
+              {isBuzzed ? (
+                <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-gold text-black shrink-0">
+                  BUZZED
+                </span>
+              ) : (
+                <span
+                  className="text-xs tabular-nums text-white/50"
+                  style={{ fontFamily: 'var(--font-mono)' }}
+                >
+                  {team.score}
+                </span>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-1.5">

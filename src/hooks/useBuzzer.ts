@@ -33,6 +33,12 @@ interface RoundStatePayload {
   buzzes: BuzzEntry[];
 }
 
+export interface SyncableTeam {
+  id: string;
+  name: string;
+  color: string;
+}
+
 export interface UseBuzzerResult {
   isConnected: boolean;
   connectionError: string | null;
@@ -43,15 +49,22 @@ export interface UseBuzzerResult {
   buzzQueue: BuzzEntry[];
   connectedTeams: ConnectedTeam[];
   pendingNameChanges: NameChangeRequest[];
+  teamAliases: Record<string, string>;
   openBuzzer: () => void;
   armBuzzer: () => void;
+  reopenBuzzer: (excludedTeams: string[]) => void;
   closeBuzzer: () => void;
   resetBuzzer: () => void;
+  syncTeams: (teams: SyncableTeam[]) => void;
   approveNameChange: (requestId: string) => void;
   denyNameChange: (requestId: string) => void;
+  mapTeamAlias: (buzzerName: string, boardTeamId: string | null) => void;
+  resolveBoardTeamId: (buzzerName: string | null, boardTeams: Array<{ id: string; name: string }>) => string | null;
+  getExcludedBuzzerNames: (boardTeamIds: string[], boardTeams: Array<{ id: string; name: string }>) => string[];
 }
 
 const STORAGE_KEY = 'turing_buzzer_origin';
+const ALIAS_STORAGE_KEY = 'turing_buzzer_aliases';
 const CANDIDATE_PORTS = [3000, 3001, 3002, 3003, 3004, 3005];
 
 function normalizeOrigin(input: string): string {
@@ -132,6 +145,15 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
   const [buzzQueue, setBuzzQueue] = useState<BuzzEntry[]>([]);
   const [connectedTeams, setConnectedTeams] = useState<ConnectedTeam[]>([]);
   const [pendingNameChanges, setPendingNameChanges] = useState<NameChangeRequest[]>([]);
+  const [teamAliases, setTeamAliases] = useState<Record<string, string>>(() => {
+    if (typeof window === 'undefined') return {};
+    try {
+      const raw = window.localStorage.getItem(ALIAS_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  });
 
   const setServerOrigin = useCallback((originOrPort: string) => {
     const normalized = normalizeOrigin(originOrPort);
@@ -212,12 +234,20 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
     socketRef.current?.emit(EVENTS.ADMIN_OPEN_BUZZER);
   }, []);
 
+  const reopenBuzzer = useCallback((excludedTeams: string[]) => {
+    socketRef.current?.emit(EVENTS.ADMIN_REOPEN_BUZZER, { excludedTeams });
+  }, []);
+
   const closeBuzzer = useCallback(() => {
     socketRef.current?.emit(EVENTS.ADMIN_CLOSE_BUZZER);
   }, []);
 
   const resetBuzzer = useCallback(() => {
     socketRef.current?.emit(EVENTS.ADMIN_RESET_ROUND);
+  }, []);
+
+  const syncTeams = useCallback((teams: SyncableTeam[]) => {
+    socketRef.current?.emit(EVENTS.ADMIN_SYNC_TEAMS, { teams });
   }, []);
 
   const approveNameChange = useCallback((requestId: string) => {
@@ -229,6 +259,55 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
     socketRef.current?.emit(EVENTS.ADMIN_DENY_NAME_CHANGE, { requestId });
     setPendingNameChanges((prev) => prev.filter((r) => r.requestId !== requestId));
   }, []);
+
+  const mapTeamAlias = useCallback((buzzerName: string, boardTeamId: string | null) => {
+    const key = buzzerName.trim().toLowerCase();
+    if (!key) return;
+    setTeamAliases((prev) => {
+      const next = { ...prev };
+      if (boardTeamId) {
+        next[key] = boardTeamId;
+      } else {
+        delete next[key];
+      }
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(ALIAS_STORAGE_KEY, JSON.stringify(next));
+      }
+      return next;
+    });
+  }, []);
+
+  const resolveBoardTeamId = useCallback(
+    (buzzerName: string | null, boardTeams: Array<{ id: string; name: string }>): string | null => {
+      if (!buzzerName) return null;
+      const key = buzzerName.trim().toLowerCase();
+      const aliasedId = teamAliases[key];
+      if (aliasedId && boardTeams.some((t) => t.id === aliasedId)) {
+        return aliasedId;
+      }
+      const matched = boardTeams.find((t) => t.name.trim().toLowerCase() === key);
+      return matched ? matched.id : null;
+    },
+    [teamAliases]
+  );
+
+  const getExcludedBuzzerNames = useCallback(
+    (boardTeamIds: string[], boardTeams: Array<{ id: string; name: string }>): string[] => {
+      const idSet = new Set(boardTeamIds);
+      const names = new Set<string>();
+      for (const team of boardTeams) {
+        if (idSet.has(team.id)) names.add(team.name);
+      }
+      for (const [aliasKey, mappedId] of Object.entries(teamAliases)) {
+        if (idSet.has(mappedId)) {
+          const live = connectedTeams.find((p) => p.teamName.trim().toLowerCase() === aliasKey);
+          names.add(live ? live.teamName : aliasKey);
+        }
+      }
+      return Array.from(names);
+    },
+    [teamAliases, connectedTeams]
+  );
 
   const buzzedTeam = buzzQueue.length > 0 ? buzzQueue[0].teamName : null;
 
@@ -242,11 +321,17 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
     buzzQueue,
     connectedTeams,
     pendingNameChanges,
+    teamAliases,
     openBuzzer,
     armBuzzer: openBuzzer,
+    reopenBuzzer,
     closeBuzzer,
     resetBuzzer,
+    syncTeams,
     approveNameChange,
     denyNameChange,
+    mapTeamAlias,
+    resolveBoardTeamId,
+    getExcludedBuzzerNames,
   };
 }

@@ -4,7 +4,11 @@ import { Eye, ArrowLeft, Sparkles, Play, Pause, SkipForward } from 'lucide-react
 import { ClueTeamAwardGrid } from './ClueTeamAwardGrid';
 import { ClueAnswerDisplay } from './ClueAnswerDisplay';
 
-export const ClueAdjudicationCard: React.FC = () => {
+interface ClueAdjudicationCardProps {
+  buzzedTeamId?: string | null;
+}
+
+export const ClueAdjudicationCard: React.FC<ClueAdjudicationCardProps> = ({ buzzedTeamId }) => {
   const {
     activeClue,
     teams,
@@ -168,6 +172,7 @@ export const ClueAdjudicationCard: React.FC = () => {
       <ClueTeamAwardGrid
         effectivePoints={effectivePoints}
         deductedTeamIds={deductedTeamIds}
+        buzzedTeamId={buzzedTeamId}
       />
     </div>
   );

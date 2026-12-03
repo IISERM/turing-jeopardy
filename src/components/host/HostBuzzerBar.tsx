@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { Check, Radio, RotateCcw, Users, X, Zap } from 'lucide-react';
+import { useGameStore } from '../../store/useGameStore';
 import type { UseBuzzerResult } from '../../hooks/useBuzzer';
+import { HostBuzzerAliasRow } from './HostBuzzerAliasRow';
 
 interface HostBuzzerBarProps {
   buzzer: UseBuzzerResult;
 }
 
 export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
+  const boardTeams = useGameStore((s) => s.teams);
   const {
     isConnected,
     connectionError,
@@ -21,6 +24,8 @@ export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
     resetBuzzer,
     approveNameChange,
     denyNameChange,
+    mapTeamAlias,
+    resolveBoardTeamId,
   } = buzzer;
 
   const [editingOrigin, setEditingOrigin] = useState(false);
@@ -178,6 +183,14 @@ export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
           ))}
         </div>
       )}
+
+      {/* Unmatched Buzzer Players -> Board Team Mapping */}
+      <HostBuzzerAliasRow
+        connectedTeams={connectedTeams}
+        boardTeams={boardTeams}
+        resolveBoardTeamId={resolveBoardTeamId}
+        mapTeamAlias={mapTeamAlias}
+      />
     </div>
   );
 };

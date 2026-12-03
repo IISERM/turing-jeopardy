@@ -39,6 +39,7 @@ export interface GameActions {
   addTeam: (name: string, color: string) => void;
   removeTeam: (id: string) => void;
   updateTeam: (id: string, updates: Partial<Team>) => void;
+  importBuzzerTeams: (connectedTeams: Array<{ teamName: string }>) => void;
   adjustScore: (teamId: string, delta: number) => void;
   setBoardControl: (teamId: string | null) => void;
   setFinalPhase: (phase: GameState['finalPhase']) => void;
@@ -336,6 +337,28 @@ export const useGameStore = create<GameState & GameActions>()(
         updateTeam: (id, updates) => {
           const { teams } = get();
           broadcastState({ teams: teams.map((t) => (t.id === id ? { ...t, ...updates } : t)) });
+        },
+
+        importBuzzerTeams: (connectedTeams) => {
+          if (!connectedTeams || connectedTeams.length < 2) return;
+          const palette = ['#06b6d4', '#f59e0b', '#10b981', '#ec4899', '#8b5cf6', '#f43f5e', '#3b82f6', '#84cc16'];
+          const { teams, boardControlTeamId } = get();
+          const nextTeams: Team[] = connectedTeams.slice(0, 8).map((ct, idx) => {
+            const existing = teams.find(
+              (t) => t.name.trim().toLowerCase() === ct.teamName.trim().toLowerCase()
+            );
+            if (existing) return existing;
+            return {
+              id: `t-bz-${idx + 1}-${Date.now().toString(36)}`,
+              name: ct.teamName.trim(),
+              color: palette[idx % palette.length],
+              score: 0,
+            };
+          });
+          const nextControl = nextTeams.some((t) => t.id === boardControlTeamId)
+            ? boardControlTeamId
+            : (nextTeams[0]?.id ?? null);
+          broadcastState({ teams: nextTeams, boardControlTeamId: nextControl });
         },
 
         adjustScore: (teamId, delta) => {

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { Users, Plus, RotateCcw } from 'lucide-react';
+import type { ConnectedTeam } from '../../hooks/useBuzzer';
+import { Users, Plus, RotateCcw, Radio } from 'lucide-react';
 import { TeamCard } from './TeamCard';
 
 const NEON_COLORS = [
@@ -14,13 +15,18 @@ const NEON_COLORS = [
   '#84cc16', // Lime
 ];
 
-export const TeamManagerPanel: React.FC = () => {
+interface TeamManagerPanelProps {
+  connectedTeams?: ConnectedTeam[];
+}
+
+export const TeamManagerPanel: React.FC<TeamManagerPanelProps> = ({ connectedTeams = [] }) => {
   const {
     teams,
     boardControlTeamId,
     addTeam,
     removeTeam,
     updateTeam,
+    importBuzzerTeams,
     adjustScore,
     setBoardControl,
     resetGame,
@@ -67,8 +73,21 @@ export const TeamManagerPanel: React.FC = () => {
           </span>
         </div>
 
-        {/* Two-step Reset */}
-        {!confirmReset ? (
+        <div className="flex items-center gap-1.5">
+          {connectedTeams.length >= 2 && (
+            <button
+              type="button"
+              onClick={() => importBuzzerTeams(connectedTeams)}
+              title="Replace/sync board teams from connected buzzer players"
+              className="flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold transition-colors bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-award"
+            >
+              <Radio className="w-3 h-3" />
+              Sync Buzzer
+            </button>
+          )}
+
+          {/* Two-step Reset */}
+          {!confirmReset ? (
           <button
             onClick={() => setConfirmReset(true)}
             aria-label="Reset Board and Scores"
@@ -103,6 +122,7 @@ export const TeamManagerPanel: React.FC = () => {
             </button>
           </div>
         )}
+        </div>
       </div>
 
       {/* ── Team Cards (fluid scrollable list) ── */}

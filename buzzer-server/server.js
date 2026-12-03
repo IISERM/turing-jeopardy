@@ -75,6 +75,11 @@ function createServer() {
 
     // Admin namespace
     const adminNsp = io.of('/admin');
+    const playerNsp = io.of('/player');
+    const emitTeamListToPlayers = () => {
+        playerNsp.emit(EVENTS.SERVER_TEAM_LIST, { teams: session.getAllowedTeams() });
+    };
+
     adminNsp.on('connection', (socket) => {
         console.log('[Admin] Connected:', socket.id);
 
@@ -82,11 +87,29 @@ function createServer() {
         socket.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
         socket.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
 
+        // Sync official teams from Host console
+        socket.on(EVENTS.ADMIN_SYNC_TEAMS, ({ teams } = {}) => {
+            session.setAllowedTeams(teams);
+            emitTeamListToPlayers();
+        });
+
         // Round controls
         socket.on(EVENTS.ADMIN_OPEN_BUZZER, () => {
             if (session.openBuzzer()) {
-                io.of('/player').emit(EVENTS.SERVER_ROUND_STATE, { state: EVENTS.ROUND_OPEN });
+                playerNsp.emit(EVENTS.SERVER_ROUND_STATE, { state: EVENTS.ROUND_OPEN });
                 adminNsp.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
+            }
+        });
+
+        socket.on(EVENTS.ADMIN_REOPEN_BUZZER, ({ excludedTeams } = {}) => {
+            if (session.reopenBuzzer(excludedTeams)) {
+                playerNsp.emit(EVENTS.SERVER_ROUND_STATE, {
+                    state: EVENTS.ROUND_OPEN,
+                    reopen: true,
+                    excludedTeams: Array.isArray(excludedTeams) ? excludedTeams : [],
+                });
+                adminNsp.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
+                adminNsp.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
             }
         });
 
@@ -117,12 +140,13 @@ function createServer() {
             const removed = session.removePlayerByName(teamName);
             if (removed) {
                 // Disconnect the player's socket
-                const playerSocket = io.of('/player').sockets.get(removed.socketId);
+                const playerSocket = playerNsp.sockets.get(removed.socketId);
                 if (playerSocket) {
                     playerSocket.emit('server:kicked');
                     playerSocket.disconnect(true);
                 }
                 adminNsp.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
+                emitTeamListToPlayers();
             }
         });
 
@@ -131,9 +155,10 @@ function createServer() {
         });
 
         socket.on(EVENTS.ADMIN_CLEAR_PLAYERS, () => {
-            io.of('/player').disconnectSockets(true);
+            playerNsp.disconnectSockets(true);
             session.clearPlayers();
             adminNsp.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
+            emitTeamListToPlayers();
         });
 
         // Name change approve/deny
@@ -153,6 +178,7 @@ function createServer() {
                 }
                 adminNsp.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
                 adminNsp.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
+                emitTeamListToPlayers();
             } else {
                 if (playerSocket) {
                     playerSocket.emit(EVENTS.SERVER_NAME_CHANGE_RESULT, {
@@ -184,12 +210,12 @@ function createServer() {
     });
 
     // Player namespace
-    const playerNsp = io.of('/player');
     playerNsp.on('connection', (socket) => {
         console.log('[Player] Connected:', socket.id);
 
-        // Send current round state
+        // Send current round state and synced team picker list
         socket.emit(EVENTS.SERVER_ROUND_STATE, { state: session.roundState, roundNumber: session.roundNumber });
+        socket.emit(EVENTS.SERVER_TEAM_LIST, { teams: session.getAllowedTeams() });
 
         // Join
         socket.on(EVENTS.PLAYER_JOIN, ({ teamName }, callback) => {
@@ -203,6 +229,7 @@ function createServer() {
                     joinOrder: result.joinOrder,
                 });
                 adminNsp.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
+                emitTeamListToPlayers();
             }
         });
 
@@ -231,6 +258,7 @@ function createServer() {
             if (player) {
                 adminNsp.emit(EVENTS.SERVER_PLAYER_LEFT, { teamName: player.teamName });
                 adminNsp.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
+                emitTeamListToPlayers();
             }
         });
 

@@ -4,6 +4,7 @@
 module.exports = {
   // Admin → Server
   ADMIN_OPEN_BUZZER: 'admin:openBuzzer',
+  ADMIN_REOPEN_BUZZER: 'admin:reopenBuzzer',
   ADMIN_CLOSE_BUZZER: 'admin:closeBuzzer',
   ADMIN_RESET_ROUND: 'admin:resetRound',
   ADMIN_NEXT_ROUND: 'admin:nextRound',
@@ -12,6 +13,7 @@ module.exports = {
   ADMIN_CLEAR_PLAYERS: 'admin:clearPlayers',
   ADMIN_APPROVE_NAME_CHANGE: 'admin:approveNameChange',
   ADMIN_DENY_NAME_CHANGE: 'admin:denyNameChange',
+  ADMIN_SYNC_TEAMS: 'admin:syncTeams',
 
   // Player → Server
   PLAYER_JOIN: 'player:join',
@@ -30,6 +32,7 @@ module.exports = {
   SERVER_JOIN_RESULT: 'server:joinResult',
   SERVER_BUZZ_RANK: 'server:buzzRank',
   SERVER_NAME_CHANGE_RESULT: 'server:nameChangeResult',
+  SERVER_TEAM_LIST: 'server:teamList',
 
   // Round states
   ROUND_IDLE: 'IDLE',

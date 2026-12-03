@@ -7,9 +7,13 @@ import { HostBuzzerBar } from './HostBuzzerBar';
 
 interface AdjudicatorPanelProps {
   buzzer: UseBuzzerResult;
+  buzzedBoardTeamId?: string | null;
 }
 
-export const AdjudicatorPanel: React.FC<AdjudicatorPanelProps> = ({ buzzer }) => {
+export const AdjudicatorPanel: React.FC<AdjudicatorPanelProps> = ({
+  buzzer,
+  buzzedBoardTeamId,
+}) => {
   const { currentRound, activeClue } = useGameStore();
 
   // Final Jeopardy Mode
@@ -43,7 +47,7 @@ export const AdjudicatorPanel: React.FC<AdjudicatorPanelProps> = ({ buzzer }) =>
   return (
     <div className="flex flex-col gap-2.5">
       <HostBuzzerBar buzzer={buzzer} />
-      <ClueAdjudicationCard />
+      <ClueAdjudicationCard buzzedTeamId={buzzedBoardTeamId} />
     </div>
   );
 };

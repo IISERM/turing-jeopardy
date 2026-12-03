@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { useBuzzer } from '../../hooks/useBuzzer';
+import { useHostBuzzerSync } from '../../hooks/useHostBuzzerSync';
 import { SoundEffectKey } from '../../types/game';
 import { MiniGridMirror } from './MiniGridMirror';
 import { AdjudicatorPanel } from './AdjudicatorPanel';
@@ -24,6 +25,7 @@ const HOTKEY_MAP: Record<string, SoundEffectKey> = {
 export const HostView: React.FC = () => {
   const {
     pack,
+    teams,
     currentRound,
     activeClue,
     setRound,
@@ -35,41 +37,8 @@ export const HostView: React.FC = () => {
 
   const buzzer = useBuzzer();
   const [isEditorOpen, setIsEditorOpen] = useState(false);
-  const prevBuzzedTeamRef = useRef<string | null>(null);
-  const autoArmedKeyRef = useRef<string | null>(null);
-  const hadActiveClueRef = useRef(false);
 
-  // Audio Sync: pause/duck background music and play buzz SFX on first lock-in
-  useEffect(() => {
-    if (prevBuzzedTeamRef.current === null && buzzer.buzzedTeam !== null) {
-      triggerBuzzAudio();
-    }
-    prevBuzzedTeamRef.current = buzzer.buzzedTeam;
-  }, [buzzer.buzzedTeam, triggerBuzzAudio]);
-
-  // Automatic Buzzer State: arm on CLUE_OPEN, reset when returning to board
-  useEffect(() => {
-    if (activeClue) {
-      hadActiveClueRef.current = true;
-      if (activeClue.phase === 'CLUE_OPEN' && buzzer.isConnected) {
-        const clueKey = `${activeClue.clue.id}:${activeClue.phase}`;
-        if (autoArmedKeyRef.current !== clueKey) {
-          autoArmedKeyRef.current = clueKey;
-          buzzer.openBuzzer();
-        }
-      }
-    } else if (hadActiveClueRef.current) {
-      hadActiveClueRef.current = false;
-      autoArmedKeyRef.current = null;
-      buzzer.resetBuzzer();
-    }
-  }, [
-    activeClue?.clue.id,
-    activeClue?.phase,
-    buzzer.isConnected,
-    buzzer.openBuzzer,
-    buzzer.resetBuzzer,
-  ]);
+  useHostBuzzerSync({ buzzer, teams, activeClue, triggerBuzzAudio });
 
   // 1-Second Master Countdown Ticker driven by Host Console
   useEffect(() => {
@@ -115,6 +84,7 @@ export const HostView: React.FC = () => {
   };
 
   const isClueActive = !!activeClue || currentRound === 'final';
+  const buzzedBoardTeamId = buzzer.resolveBoardTeamId(buzzer.buzzedTeam, teams);
 
   return (
     <div className="flex flex-col h-screen w-full bg-host-canvas overflow-hidden text-white font-display">
@@ -147,7 +117,7 @@ export const HostView: React.FC = () => {
             }`}
             style={{ scrollbarWidth: 'thin' }}
           >
-            <AdjudicatorPanel buzzer={buzzer} />
+            <AdjudicatorPanel buzzer={buzzer} buzzedBoardTeamId={buzzedBoardTeamId} />
           </div>
 
           {/* Metro-Line Live History Tracker */}
@@ -160,7 +130,7 @@ export const HostView: React.FC = () => {
         <aside className="flex flex-col w-[380px] lg:w-[400px] shrink-0 border-l border-white/5 p-4 lg:p-6 gap-4 min-h-0 overflow-hidden">
           {/* Teams & Score Override (stretches to fill empty space) */}
           <div className="flex-1 min-h-0 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
-            <TeamManagerPanel />
+            <TeamManagerPanel connectedTeams={buzzer.connectedTeams} />
           </div>
 
           {/* SFX Soundboard pinned cleanly to floor */}

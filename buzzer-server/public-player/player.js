@@ -11,6 +11,7 @@
         SERVER_BUZZ_RANK: 'server:buzzRank',
         PLAYER_REQUEST_NAME_CHANGE: 'player:requestNameChange',
         SERVER_NAME_CHANGE_RESULT: 'server:nameChangeResult',
+        SERVER_TEAM_LIST: 'server:teamList',
         ROUND_IDLE: 'IDLE',
         ROUND_OPEN: 'OPEN',
         ROUND_CLOSED: 'CLOSED',
@@ -24,6 +25,8 @@
     const $joinScreen = document.getElementById('join-screen');
     const $buzzerScreen = document.getElementById('buzzer-screen');
     const $teamInput = document.getElementById('team-name-input');
+    const $teamPicker = document.getElementById('team-picker');
+    const $teamPickerList = document.getElementById('team-picker-list');
     const $btnJoin = document.getElementById('btn-join');
     const $joinError = document.getElementById('join-error');
     const $teamLabel = document.getElementById('team-label');
@@ -47,7 +50,11 @@
         });
 
         socket.on(EVENTS.SERVER_ROUND_STATE, (data) => {
-            updateBuzzerState(data.state);
+            updateBuzzerState(data);
+        });
+
+        socket.on(EVENTS.SERVER_TEAM_LIST, (data) => {
+            renderTeamPicker((data && data.teams) || []);
         });
 
         socket.on(EVENTS.SERVER_BUZZ_RANK, (data) => {
@@ -85,8 +92,7 @@
     }
 
     // ── Join Flow ──
-    function doJoin() {
-        const name = $teamInput.value.trim();
+    function joinWithTeamName(name) {
         if (!name) {
             showError('Please enter a team name.');
             return;
@@ -111,6 +117,44 @@
                 $btnJoin.disabled = false;
                 $btnJoin.textContent = 'Join Game';
             }
+        });
+    }
+
+    function doJoin() {
+        joinWithTeamName($teamInput.value.trim());
+    }
+
+    function renderTeamPicker(teams) {
+        if (!$teamPicker || !$teamPickerList) return;
+        if (!Array.isArray(teams) || teams.length === 0) {
+            $teamPicker.classList.add('hidden');
+            $teamPickerList.innerHTML = '';
+            return;
+        }
+
+        $teamPicker.classList.remove('hidden');
+        $teamPickerList.innerHTML = '';
+        teams.forEach((t) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'w-full bg-bg-primary border border-border rounded-xl px-4 py-3 text-left text-text-primary font-semibold transition-all active:scale-95';
+            btn.style.display = 'flex';
+            btn.style.alignItems = 'center';
+            btn.style.justifyContent = 'space-between';
+            btn.style.borderLeft = '4px solid ' + (t.color || '#06b6d4');
+
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = t.name;
+            btn.appendChild(nameSpan);
+
+            const statusSpan = document.createElement('span');
+            statusSpan.className = 'text-xs';
+            statusSpan.style.opacity = t.taken ? '0.6' : '0.85';
+            statusSpan.textContent = t.taken ? 'Online (Rejoin)' : 'Tap to Join';
+            btn.appendChild(statusSpan);
+
+            btn.addEventListener('click', () => joinWithTeamName(t.name));
+            $teamPickerList.appendChild(btn);
         });
     }
 
@@ -139,13 +183,33 @@
     }
 
     // ── Buzzer State ──
-    function updateBuzzerState(state) {
-        if (state === EVENTS.ROUND_OPEN && !hasBuzzed) {
-            $btnBuzz.disabled = false;
-            $btnBuzz.classList.add('animate-buzzer-pulse');
-            $statusMsg.innerHTML = '<p class="text-success text-xl font-bold animate-pulse">BUZZ NOW!</p>';
-            // Vibrate on mobile if available
-            if (navigator.vibrate) navigator.vibrate(200);
+    function updateBuzzerState(data) {
+        const state = typeof data === 'string' ? data : data.state;
+        const isReopen = !!(data && data.reopen);
+        const excluded = Array.isArray(data && data.excludedTeams)
+            ? data.excludedTeams.map((n) => String(n || '').trim().toLowerCase())
+            : [];
+
+        if (state === EVENTS.ROUND_OPEN) {
+            if (isReopen) {
+                const isExcluded = teamName && excluded.includes(teamName.trim().toLowerCase());
+                $rankDisplay.classList.add('hidden');
+                if (isExcluded) {
+                    hasBuzzed = true;
+                    $btnBuzz.disabled = true;
+                    $btnBuzz.classList.remove('animate-buzzer-pulse');
+                    $statusMsg.innerHTML = '<p class="text-danger text-lg font-semibold">Locked out for this clue</p>';
+                    return;
+                }
+                hasBuzzed = false;
+            }
+            if (!hasBuzzed) {
+                $btnBuzz.disabled = false;
+                $btnBuzz.classList.add('animate-buzzer-pulse');
+                $statusMsg.innerHTML = '<p class="text-success text-xl font-bold animate-pulse">BUZZ NOW!</p>';
+                // Vibrate on mobile if available
+                if (navigator.vibrate) navigator.vibrate(200);
+            }
         } else if (state === EVENTS.ROUND_CLOSED) {
             $btnBuzz.disabled = true;
             $btnBuzz.classList.remove('animate-buzzer-pulse');
