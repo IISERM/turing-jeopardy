@@ -112,7 +112,27 @@ function createServer() {
 
         // Sync official teams from Host console
         socket.on(EVENTS.ADMIN_SYNC_TEAMS, ({ teams } = {}) => {
-            session.setAllowedTeams(teams);
+            const { removed, renamed } = session.setAllowedTeams(teams);
+            for (const item of removed) {
+                const playerSocket = playerNsp.sockets.get(item.socketId);
+                if (playerSocket) {
+                    playerSocket.emit('server:kicked');
+                    playerSocket.disconnect(true);
+                }
+            }
+            for (const item of renamed) {
+                const playerSocket = playerNsp.sockets.get(item.socketId);
+                if (playerSocket) {
+                    playerSocket.emit(EVENTS.SERVER_NAME_CHANGE_RESULT, {
+                        approved: true,
+                        newName: item.newName,
+                    });
+                }
+            }
+            if (removed.length > 0 || renamed.length > 0) {
+                adminNsp.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
+                adminNsp.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
+            }
             emitTeamListToPlayers();
         });
 

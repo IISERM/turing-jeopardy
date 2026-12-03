@@ -19,14 +19,44 @@ class Session {
     }
 
     setAllowedTeams(teams) {
-        if (!Array.isArray(teams)) return;
-        this.allowedTeams = teams
+        if (!Array.isArray(teams)) return { removed: [], renamed: [] };
+        const prev = this.allowedTeams;
+        const next = teams
             .filter((t) => t && typeof t.name === 'string' && t.name.trim())
             .map((t) => ({
                 id: String(t.id || t.name),
                 name: t.name.trim().slice(0, 30),
                 color: typeof t.color === 'string' ? t.color : '#06b6d4',
             }));
+
+        const nextById = new Map(next.map((t) => [t.id, t]));
+        const nextNamesLower = new Set(next.map((t) => t.name.toLowerCase()));
+        const renamed = [];
+        const removed = [];
+
+        for (const prevTeam of prev) {
+            const matchedNext = nextById.get(prevTeam.id);
+            if (matchedNext) {
+                if (matchedNext.name !== prevTeam.name) {
+                    for (const [sid, p] of this.players) {
+                        if (p.teamName.toLowerCase() === prevTeam.name.toLowerCase()) {
+                            const res = this.renamePlayer(sid, matchedNext.name);
+                            if (res.success) {
+                                renamed.push({ socketId: sid, oldName: res.oldName, newName: res.newName });
+                            }
+                        }
+                    }
+                }
+            } else if (!nextNamesLower.has(prevTeam.name.toLowerCase())) {
+                const del = this.removePlayerByName(prevTeam.name);
+                if (del) {
+                    removed.push({ socketId: del.socketId, teamName: del.player.teamName });
+                }
+            }
+        }
+
+        this.allowedTeams = next;
+        return { removed, renamed };
     }
 
     getAllowedTeams() {
@@ -106,9 +136,15 @@ class Session {
     }
 
     removePlayerByName(teamName) {
+        const target = String(teamName || '').trim().toLowerCase();
         for (const [socketId, player] of this.players) {
-            if (player.teamName === teamName) {
+            if (player.teamName.toLowerCase() === target) {
                 this.players.delete(socketId);
+                const beforeLen = this.buzzes.length;
+                this.buzzes = this.buzzes.filter((b) => b.teamName.toLowerCase() !== target);
+                if (this.buzzes.length !== beforeLen) {
+                    this.buzzes.forEach((b, idx) => { b.rank = idx + 1; });
+                }
                 return { socketId, player };
             }
         }
