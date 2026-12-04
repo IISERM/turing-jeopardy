@@ -87,8 +87,18 @@ export const PackEditorModal: React.FC<Props> = ({ onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#05050A]/85 backdrop-blur-sm p-4">
-      <div className="w-full max-w-5xl bg-[#090A10] border border-white/10 rounded-xl flex flex-col max-h-[92vh] overflow-hidden">
+    <div
+      data-theme="host"
+      className="theme-host fixed inset-0 z-50 flex items-center justify-center bg-[#0A0A0F]/85 backdrop-blur-md p-5"
+    >
+      <div
+        className="w-full max-w-5xl flex flex-col max-h-[92vh] overflow-hidden shadow-2xl"
+        style={{
+          background: 'var(--host-bg)',
+          borderRadius: 'var(--radius-lg)',
+          boxShadow: '0 24px 64px rgba(0, 0, 0, 0.75)',
+        }}
+      >
         {/* Top Control Bar */}
         <PackEditorHeader
           title={draft.title}
@@ -106,15 +116,19 @@ export const PackEditorModal: React.FC<Props> = ({ onClose }) => {
         {/* Status notification banner if active */}
         {statusMsg && (
           <div
-            className={`px-5 py-2 text-xs font-bold border-b transition-all flex items-center justify-between ${
+            className={`mx-5 mt-4 px-4 py-2.5 rounded-full text-xs font-bold transition-all flex items-center justify-between ${
               statusMsg.isError
-                ? 'bg-rose-950/60 border-rose-900 text-rose-300'
-                : 'bg-emerald-950/60 border-emerald-900 text-emerald-300'
+                ? 'bg-rose-500/15 text-deduct'
+                : 'bg-emerald-500/15 text-award'
             }`}
           >
             <span>{statusMsg.text}</span>
-            <button onClick={() => setStatusMsg(null)} className="text-slate-400 hover:text-white">
-              <X className="w-3 h-3" />
+            <button
+              onClick={() => setStatusMsg(null)}
+              aria-label="Dismiss notification"
+              className="p-1 rounded-full text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
         )}
@@ -127,29 +141,37 @@ export const PackEditorModal: React.FC<Props> = ({ onClose }) => {
         />
 
         {/* Content Body */}
-        <div className="p-5 overflow-y-auto space-y-4 flex-1">
+        <div className="p-5 overflow-y-auto space-y-5 flex-1" style={{ scrollbarWidth: 'thin' }}>
           {activeTab === 'final' ? (
             <FinalJeopardyEditor
               finalJeopardy={draft.finalJeopardy}
               onUpdate={updateFinalJeopardy}
             />
           ) : currentCat ? (
-            <div className="space-y-4">
+            <div className="space-y-5">
               {/* Category Title Editor */}
-              <div className="flex items-center gap-3 bg-[#0D1333] border border-[#25389C] px-4 py-2.5 rounded-xl">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-[#FFD026] shrink-0">
-                  Category Title:
+              <div
+                className="flex flex-wrap items-center gap-3"
+                style={{
+                  background: 'var(--host-surface-1)',
+                  borderRadius: 'var(--radius-lg)',
+                  padding: 'var(--host-card-padding)',
+                }}
+              >
+                <span className="text-xs font-extrabold uppercase tracking-wider text-white shrink-0">
+                  Category Title
                 </span>
                 <input
                   type="text"
                   value={currentCat.title}
                   onChange={(e) => updateCategoryTitle(e.target.value)}
-                  className="flex-1 bg-transparent border-b border-[#25389C] focus:border-[#FFD026] text-sm font-black text-white uppercase tracking-wide outline-none px-1 py-0.5"
+                  className="flex-1 min-w-[200px] rounded-full px-4 py-2 text-sm font-extrabold text-white uppercase tracking-wide outline-none focus:ring-2 focus:ring-turing-hotpink/60"
+                  style={{ background: 'var(--host-surface-2)' }}
                 />
               </div>
 
               {/* Clues List */}
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {currentCat.clues.map((clue, cIdx) => (
                   <ClueEditorCard
                     key={clue.id}

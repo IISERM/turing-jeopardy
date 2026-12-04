@@ -21,45 +21,45 @@ export const PackEditorHeader: React.FC<Props> = ({
   onClose,
 }) => {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-[#0D101C] border-b border-[#1E2640]">
+    <div
+      className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
+      style={{ background: 'var(--host-surface-1)' }}
+    >
       {/* Title & Pack Name */}
       <div className="flex items-center gap-3">
-        <h2
-          className="text-sm font-black uppercase tracking-wider text-white"
-          style={{ fontFamily: 'var(--font-display)' }}
-        >
-          PACK EDITOR
+        <h2 className="text-sm font-black uppercase tracking-wider text-white">
+          Pack Editor
         </h2>
-        <div className="h-4 w-px bg-[#1E2640]" />
         <input
           type="text"
           value={title}
           onChange={(e) => onTitleChange(e.target.value)}
           placeholder="Pack Title"
-          className="px-2.5 py-1 text-xs font-bold text-slate-200 bg-[#070914] border border-[#1E2640] focus:border-[#FFD026] rounded outline-none w-52 sm:w-64"
+          className="px-4 py-1.5 text-xs font-bold text-slate-100 rounded-full outline-none focus:ring-2 focus:ring-turing-hotpink/60 w-52 sm:w-64"
+          style={{ background: 'var(--host-surface-2)' }}
           title="Pack Title"
         />
       </div>
 
       {/* Action Buttons */}
       <div className="flex items-center gap-2">
-        <label className="px-3 py-1.5 rounded-lg bg-[#141829] hover:bg-[#1E243D] border border-[#232B47] text-xs font-semibold text-slate-200 flex items-center gap-1.5 cursor-pointer transition">
-          <Upload className="w-3.5 h-3.5 text-slate-400" />
+        <label className="px-3.5 py-1.5 rounded-full bg-neutral-btn hover:bg-neutral-btn-hover text-xs font-semibold text-slate-200 flex items-center gap-1.5 cursor-pointer transition-colors">
+          <Upload className="w-3.5 h-3.5 text-slate-300" />
           <span>Import</span>
           <input type="file" accept=".json" onChange={onImport} className="hidden" />
         </label>
 
         <button
           onClick={onExport}
-          className="px-3 py-1.5 rounded-lg bg-[#141829] hover:bg-[#1E243D] border border-[#232B47] text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
+          className="px-3.5 py-1.5 rounded-full bg-neutral-btn hover:bg-neutral-btn-hover text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors"
         >
-          <Download className="w-3.5 h-3.5 text-slate-400" />
+          <Download className="w-3.5 h-3.5 text-slate-300" />
           <span>Export</span>
         </button>
 
         <button
           onClick={onReset}
-          className="px-3 py-1.5 rounded-lg bg-[#141829] hover:bg-[#1E243D] border border-[#232B47] text-xs font-semibold text-slate-400 hover:text-slate-200 flex items-center gap-1.5 transition"
+          className="px-3.5 py-1.5 rounded-full bg-neutral-btn hover:bg-neutral-btn-hover text-xs font-semibold text-slate-300 hover:text-white flex items-center gap-1.5 transition-colors"
           title="Reset to Turing Sample Pack"
         >
           <RotateCcw className="w-3.5 h-3.5" />
@@ -68,7 +68,7 @@ export const PackEditorHeader: React.FC<Props> = ({
 
         <button
           onClick={onApply}
-          className="px-3.5 py-1.5 rounded-lg bg-[#FFD026] hover:bg-[#FFE066] text-[#05050A] font-extrabold text-xs uppercase flex items-center gap-1.5 transition shadow-sm"
+          className="px-4 py-1.5 rounded-full bg-turing-hotpink hover:bg-turing-hotpink-hover text-white font-extrabold text-xs uppercase tracking-wider flex items-center gap-1.5 transition-colors"
         >
           <Check className="w-4 h-4 stroke-[3]" />
           <span>Apply to Game</span>
@@ -77,7 +77,8 @@ export const PackEditorHeader: React.FC<Props> = ({
         {onClose && (
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#1E2640] transition"
+            aria-label="Close pack editor"
+            className="p-2 rounded-full bg-neutral-btn hover:bg-neutral-btn-hover text-slate-300 hover:text-white transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
