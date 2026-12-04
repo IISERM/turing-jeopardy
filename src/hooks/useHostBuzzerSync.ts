@@ -21,9 +21,23 @@ export function useHostBuzzerSync({
   const hadActiveClueRef = useRef(false);
   const prevDeductedCountRef = useRef(0);
 
+  const prevTeamCountRef = useRef<number | null>(null);
+
   useEffect(() => {
-    if (!buzzer.isConnected) return;
-    buzzer.syncTeams(teams.map((t) => ({ id: t.id, name: t.name, color: t.color })));
+    if (!buzzer.isConnected) {
+      prevTeamCountRef.current = null;
+      return;
+    }
+    const payload = teams.map((t) => ({ id: t.id, name: t.name, color: t.color }));
+    if (prevTeamCountRef.current === null || prevTeamCountRef.current !== teams.length) {
+      prevTeamCountRef.current = teams.length;
+      buzzer.syncTeams(payload);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      buzzer.syncTeams(payload);
+    }, 300);
+    return () => window.clearTimeout(timer);
   }, [buzzer.isConnected, teams, buzzer.syncTeams]);
 
   useEffect(() => {

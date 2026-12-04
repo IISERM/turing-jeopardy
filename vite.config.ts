@@ -10,7 +10,9 @@ function sharedEventsCjsPlugin(): Plugin {
     name: 'shared-events-cjs',
     transform(_code, id) {
       if (id.endsWith('/src/shared/events.js') || id.endsWith('\\src\\shared\\events.js')) {
-        const events = require(id) as Record<string, string>;
+        const resolved = require.resolve(id);
+        delete require.cache[resolved];
+        const events = require(resolved) as Record<string, string>;
         const named = Object.entries(events)
           .map(([k, v]) => `export const ${k} = ${JSON.stringify(v)};`)
           .join('\n');

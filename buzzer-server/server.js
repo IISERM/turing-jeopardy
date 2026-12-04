@@ -250,9 +250,16 @@ function createServer() {
         });
 
         // Direct host rename/link to match a board team
-        socket.on(EVENTS.ADMIN_RENAME_PLAYER, ({ socketId, newName } = {}, callback) => {
-            const result = session.renamePlayer(socketId, newName);
-            const playerSocket = playerNsp.sockets.get(socketId);
+        socket.on(EVENTS.ADMIN_RENAME_PLAYER, ({ socketId, oldName, newName } = {}, callback) => {
+            let targetSid = socketId;
+            if (!session.getPlayerBySocketId(targetSid) && oldName) {
+                const match = session.getPlayerList().find(
+                    (p) => p.teamName.toLowerCase() === String(oldName).trim().toLowerCase()
+                );
+                if (match) targetSid = match.socketId;
+            }
+            const result = session.renamePlayer(targetSid, newName);
+            const playerSocket = playerNsp.sockets.get(targetSid);
 
             if (result.success) {
                 if (playerSocket) {

@@ -21,13 +21,30 @@ class Session {
     setAllowedTeams(teams) {
         if (!Array.isArray(teams)) return { removed: [], renamed: [] };
         const prev = this.allowedTeams;
-        const next = teams
-            .filter((t) => t && typeof t.name === 'string' && t.name.trim())
-            .map((t) => ({
-                id: String(t.id || t.name),
-                name: t.name.trim().slice(0, 30),
-                color: typeof t.color === 'string' ? t.color : '#06b6d4',
-            }));
+        const prevById = new Map(prev.map((t) => [t.id, t]));
+        const incomingIds = new Set();
+        const next = [];
+
+        for (const t of teams) {
+            if (!t) continue;
+            const id = String(t.id || t.name || '');
+            if (!id) continue;
+            incomingIds.add(id);
+            const trimmed = typeof t.name === 'string' ? t.name.trim().slice(0, 30) : '';
+            if (trimmed) {
+                next.push({
+                    id,
+                    name: trimmed,
+                    color: typeof t.color === 'string' ? t.color : '#06b6d4',
+                });
+            } else if (prevById.has(id)) {
+                // Team name is temporarily empty while host edits the input; keep previous entry intact
+                next.push({
+                    ...prevById.get(id),
+                    color: typeof t.color === 'string' ? t.color : prevById.get(id).color,
+                });
+            }
+        }
 
         const nextById = new Map(next.map((t) => [t.id, t]));
         const nextNamesLower = new Set(next.map((t) => t.name.toLowerCase()));
@@ -47,7 +64,7 @@ class Session {
                         }
                     }
                 }
-            } else if (!nextNamesLower.has(prevTeam.name.toLowerCase())) {
+            } else if (!incomingIds.has(prevTeam.id) && !nextNamesLower.has(prevTeam.name.toLowerCase())) {
                 const del = this.removePlayerByName(prevTeam.name);
                 if (del) {
                     removed.push({ socketId: del.socketId, teamName: del.player.teamName });
