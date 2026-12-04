@@ -101,9 +101,9 @@ export const HostView: React.FC = () => {
       />
 
       {/* ── Fluid Master Split Grid ── */}
-      <main className="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_390px] xl:grid-cols-[minmax(0,1fr)_420px] gap-5 p-5 min-h-0 overflow-hidden">
+      <main className="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_440px] xl:grid-cols-[minmax(0,1fr)_clamp(500px,38vw,680px)] gap-4 p-4 min-h-0 overflow-hidden">
         {/* ── LEFT COLUMN: Board Mirror + Adjudicator + Game Timeline ── */}
-        <section className="flex flex-col gap-5 min-h-0 min-w-0 overflow-hidden">
+        <section className="flex flex-col gap-4 min-h-0 min-w-0 overflow-hidden">
           {/* Live Board Mirror wrapper: liquid flex-1 when idle, shrinks when clue active */}
           <div
             className={`min-h-0 flex flex-col transition-all duration-200 ${
@@ -130,7 +130,7 @@ export const HostView: React.FC = () => {
         </section>
 
         {/* ── RIGHT COLUMN: Teams Sidebar (flex-1) + SFX Deck (pinned) ── */}
-        <aside className="flex flex-col gap-5 min-h-0 min-w-0 overflow-hidden">
+        <aside className="flex flex-col gap-4 min-h-0 min-w-0 overflow-hidden">
           {/* Teams & Score Override (stretches to fill empty space) */}
           <div className="flex-1 min-h-0 flex flex-col">
             <TeamManagerPanel connectedTeams={buzzer.connectedTeams} />

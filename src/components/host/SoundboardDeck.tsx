@@ -86,20 +86,20 @@ export const SoundboardDeck: React.FC = () => {
       </div>
 
       {/* 8-Pad Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {SOUND_PADS.map((pad) => (
           <button
             key={pad.key}
             onClick={() => triggerSfx(pad.key)}
             aria-label={`Play ${pad.label} (Hotkey ${pad.hotkey})`}
             aria-keyshortcuts={pad.hotkey}
-            className="flex items-center justify-between px-3.5 py-2 rounded-full text-left transition-colors hover:bg-white/10 group"
+            className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-full text-left transition-colors hover:bg-white/10 group"
             style={{
               background: 'var(--host-surface-2)',
               color: pad.accentColor,
             }}
           >
-            <span className="text-xs font-bold truncate">{pad.label}</span>
+            <span className="text-xs font-bold leading-tight">{pad.label}</span>
             <kbd
               className="ml-1.5 px-1.5 py-0.5 text-[10px] font-semibold rounded-full shrink-0 text-slate-400"
               style={{ background: 'var(--host-surface-1)' }}
