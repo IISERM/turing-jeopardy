@@ -23,7 +23,7 @@ export const TeamCard: React.FC<TeamCardProps> = ({
 }) => {
   return (
     <div
-      className="flex flex-col overflow-hidden transition-colors duration-200 ease-in-out"
+      className="flex flex-col shrink-0 overflow-hidden transition-colors duration-200 ease-in-out"
       style={{
         background: 'var(--host-surface-2)',
         borderRadius: 'var(--radius-card-inner)',

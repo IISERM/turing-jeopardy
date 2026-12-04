@@ -53,7 +53,7 @@ export const TeamManagerPanel: React.FC<TeamManagerPanelProps> = ({ connectedTea
       }}
     >
       {/* ── Panel Header ── */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-1 shrink-0">
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4 text-turing-hotpink" />
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">
@@ -119,7 +119,13 @@ export const TeamManagerPanel: React.FC<TeamManagerPanelProps> = ({ connectedTea
       </div>
 
       {/* ── Team Cards (fluid scrollable list) ── */}
-      <div className="flex flex-col gap-2.5 flex-1 min-h-0 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+      <div
+        className="flex flex-col gap-2.5 flex-1 min-h-0 overflow-y-auto pr-1"
+        style={{
+          scrollbarWidth: 'thin',
+          borderRadius: 'var(--radius-card-inner)',
+        }}
+      >
         {teams.map((team) => (
           <TeamCard
             key={team.id}

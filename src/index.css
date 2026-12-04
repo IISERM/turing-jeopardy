@@ -85,11 +85,11 @@
   --host-accent-border: var(--turing-hotpink-border);
 
   /* Large Container Border Radii & Concentric Inner Radius */
-  --host-card-padding: 20px;
+  --host-card-padding: 16px;
   --radius-sm: 12px;
   --radius-md: 16px;
-  --radius-lg: 24px;
-  --radius-xl: 24px;
+  --radius-lg: 32px;
+  --radius-xl: 32px;
   --radius-card-inner: calc(var(--radius-lg) - var(--host-card-padding));
   --radius-pill: 9999px;
 
