@@ -75,7 +75,7 @@ export const FinalJeopardyEditor: React.FC<Props> = ({ finalJeopardy, onUpdate }
         {/* Optional Code / Media Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[#161C33]">
           <div className="flex flex-col gap-1">
-            <label className="text-[10px] font-mono uppercase tracking-wider text-amber-300/80 flex items-center gap-1.5">
+            <label className="text-[10px] uppercase tracking-wider text-amber-300/80 flex items-center gap-1.5">
               <Code className="w-3 h-3" /> Code Snippet (Optional)
             </label>
             <input
@@ -88,7 +88,7 @@ export const FinalJeopardyEditor: React.FC<Props> = ({ finalJeopardy, onUpdate }
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-[10px] font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <label className="text-[10px] uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
               <ImageIcon className="w-3 h-3" /> Image URL (Optional)
             </label>
             <input
@@ -96,7 +96,7 @@ export const FinalJeopardyEditor: React.FC<Props> = ({ finalJeopardy, onUpdate }
               value={finalJeopardy.imageUrl || ''}
               onChange={(e) => onUpdate('imageUrl', e.target.value || undefined)}
               placeholder="/packs/media/final.png"
-              className="w-full px-3 py-1.5 rounded-lg bg-[#070914] border border-[#1E2640] focus:border-[#25389C] font-mono text-xs text-slate-200 outline-none"
+              className="w-full px-3 py-1.5 rounded-lg bg-[#070914] border border-[#1E2640] focus:border-[#25389C] text-xs text-slate-200 outline-none"
             />
           </div>
         </div>

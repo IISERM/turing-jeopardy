@@ -27,16 +27,16 @@ export const StageBuzzerBanner: React.FC<StageBuzzerBannerProps> = ({
           transition={{ type: 'spring', stiffness: 360, damping: 26 }}
           className="w-full max-w-5xl flex flex-wrap items-center justify-between gap-4 px-7 py-4 rounded-xl"
           style={{
-            background: 'linear-gradient(90deg, rgba(16,30,117,0.95) 0%, rgba(13,19,51,0.98) 100%)',
-            border: '2px solid var(--color-gold)',
-            boxShadow: '0 0 36px rgba(255,208,38,0.28)',
+            background: 'linear-gradient(90deg, rgba(122,0,58,0.96) 0%, rgba(61,0,29,0.98) 100%)',
+            border: '2px solid var(--turing-hotpink)',
+            boxShadow: '0 0 36px rgba(174,0,82,0.45)',
             fontFamily: 'var(--font-display)',
           }}
         >
           <div className="flex items-center gap-4 min-w-0">
             <span
               className="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-black uppercase tracking-widest shrink-0"
-              style={{ background: 'var(--color-gold)', color: '#05050A' }}
+              style={{ background: 'var(--turing-hotpink)', color: '#FFFFFF' }}
             >
               <Zap className="w-4 h-4 fill-current" />
               1ST BUZZ
@@ -58,7 +58,7 @@ export const StageBuzzerBanner: React.FC<StageBuzzerBannerProps> = ({
                     color: '#E2E8F0',
                   }}
                 >
-                  <span style={{ color: 'var(--color-gold)' }}>#{entry.rank}</span>
+                  <span style={{ color: '#FF5CA8' }}>#{entry.rank}</span>
                   <span className="max-w-[180px] truncate">{entry.teamName}</span>
                 </div>
               ))}

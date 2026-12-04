@@ -24,18 +24,25 @@ export const AdjudicatorPanel: React.FC<AdjudicatorPanelProps> = ({
   // Idle State (No clue open)
   if (!activeClue) {
     return (
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-4">
         <HostBuzzerBar buzzer={buzzer} />
-        <div className="flex items-center justify-between p-4 rounded-lg bg-host-panel border border-host-hairline">
+        <div
+          className="flex items-center justify-between"
+          style={{
+            background: 'var(--host-surface-1)',
+            borderRadius: 'var(--radius-lg)',
+            padding: 'var(--host-card-padding)',
+          }}
+        >
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider font-display text-white/90">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">
               No Active Clue
             </h3>
-            <p className="text-xs mt-0.5 font-clue text-white/40">
+            <p className="text-xs mt-1" style={{ color: 'var(--host-text-subtle)' }}>
               Select a tile from the Board Matrix above to open clue &amp; adjudication.
             </p>
           </div>
-          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border tracking-wide uppercase font-clue bg-blue-500/10 border-blue-500/30 text-blue-300">
+          <span className="text-[10px] font-semibold px-3 py-1 rounded-full tracking-wide uppercase bg-blue-500/15 text-blue-300">
             Board Ready
           </span>
         </div>
@@ -45,7 +52,7 @@ export const AdjudicatorPanel: React.FC<AdjudicatorPanelProps> = ({
 
   // Active Clue Adjudication Mode
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-4">
       <HostBuzzerBar buzzer={buzzer} />
       <ClueAdjudicationCard buzzedTeamId={buzzedBoardTeamId} />
     </div>

@@ -20,7 +20,7 @@ export const HostBuzzerServerForm: React.FC<HostBuzzerServerFormProps> = ({
   if (!editingOrigin && (isConnected || !connectionError)) return null;
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-host-hairline text-[11px]">
+    <form onSubmit={onSubmit} className="flex flex-wrap items-center gap-2 pt-2 text-[11px]">
       <span className="text-slate-400">Server:</span>
       {editingOrigin ? (
         <>
@@ -29,14 +29,15 @@ export const HostBuzzerServerForm: React.FC<HostBuzzerServerFormProps> = ({
             value={originDraft}
             onChange={(e) => onChangeDraft(e.target.value)}
             placeholder="http://127.0.0.1:3000 or 3001"
-            className="px-2 py-0.5 rounded bg-host-canvas border border-host-hairline text-white font-mono w-52 focus:outline-none focus:border-blue-400"
+            className="px-3.5 py-1.5 rounded-full text-white w-56 focus:outline-none focus:ring-2 focus:ring-turing-hotpink/60"
+            style={{ background: 'var(--host-surface-2)' }}
           />
-          <button type="submit" className="px-2 py-0.5 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-bold">
+          <button type="submit" className="px-3.5 py-1.5 rounded-full bg-turing-hotpink hover:bg-turing-hotpink-hover text-white font-bold">
             Connect
           </button>
         </>
       ) : (
-        <span className="text-rose-300/80 font-mono truncate max-w-md">{connectionError}</span>
+        <span className="text-rose-300/80 truncate max-w-md">{connectionError}</span>
       )}
     </form>
   );

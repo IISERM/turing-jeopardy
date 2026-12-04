@@ -1,35 +1,157 @@
 @import "tailwindcss";
 
-/* ─── Design Tokens → Tailwind v4 Theme ────────────────────────────────── */
+/* ─── Brand & Typography Foundation ──────────────────────────────────────── */
+:root {
+  --turing-hotpink: #ae0052;
+  --turing-hotpink-hover: #c9005f;
+  --turing-hotpink-soft: rgba(174, 0, 82, 0.18);
+  --turing-hotpink-border: rgba(174, 0, 82, 0.5);
+
+  /* Global Geometric Sans-Serif Font Stack (no monospace in UI text) */
+  --font-sans: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-clue: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* ─── Tailwind v4 Theme Token Registry ───────────────────────────────────── */
 @theme {
-  /* Fonts */
-  --font-display: 'Outfit', 'Space Grotesk', sans-serif;
-  --font-clue:    'Plus Jakarta Sans', sans-serif;
-  --font-mono:    'JetBrains Mono', monospace;
-  --font-normal:  'Inter', sans-serif;
+  /* Geometric Sans-Serif Fonts */
+  --font-sans: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-clue: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
-  /* Stage Palette */
-  --color-studio-black:      #05050A;
-  --color-cat-header:        #0D1333;
-  --color-cat-border:        #25389C;
-  --color-tile-active:       #14248A;
-  --color-tile-hover:        #1D33B8;
-  --color-tile-border:       #283EC2;
-  --color-tile-answered:     #080B1A;
-  --color-gold:              #FFD026;
-  --color-dock-bg:           #090B14;
-  --color-dock-border:       #1E2640;
-  --color-clue-modal:        #101E75;
+  /* Brand Accent */
+  --color-turing-hotpink: var(--turing-hotpink);
+  --color-turing-hotpink-hover: var(--turing-hotpink-hover);
 
-  /* Host Palette */
-  --color-host-canvas:       #090A0F;
-  --color-host-panel:        #12141D;
-  --color-host-hairline:     #232736;
-  --color-award:             #10B981;
-  --color-deduct:            #F43F5E;
-  --color-daily-double:      #F59E0B;
-  --color-neutral-btn:       #1E2230;
-  --color-neutral-btn-hover: #2A3042;
+  /* Shared Game Status Semantics */
+  --color-award: #10B981;
+  --color-deduct: #F43F5E;
+  --color-daily-double: #F59E0B;
+  --color-gold: #FFD026;
+
+  /* Host Theme Bindings (resolved strictly within [data-theme="host"]) */
+  --color-host-canvas: var(--host-bg);
+  --color-host-panel: var(--host-surface-1);
+  --color-host-elevated: var(--host-surface-2);
+  --color-host-hairline: var(--host-border);
+  --color-neutral-btn: var(--host-surface-3);
+  --color-neutral-btn-hover: var(--host-surface-hover);
+
+  /* Stage Theme Bindings (resolved strictly within [data-theme="stage"]) */
+  --color-studio-black: var(--stage-bg);
+  --color-cat-header: var(--stage-cat-header);
+  --color-cat-border: var(--stage-cat-border);
+  --color-tile-active: var(--stage-tile-active);
+  --color-tile-hover: var(--stage-tile-hover);
+  --color-tile-border: var(--stage-tile-border);
+  --color-tile-answered: var(--stage-tile-answered);
+  --color-dock-bg: var(--stage-dock-bg);
+  --color-dock-border: var(--stage-dock-border);
+  --color-clue-modal: var(--stage-clue-modal);
+
+  /* Default Radii (overridden per theme scope) */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+}
+
+/* ─── Host Dashboard Theme (Strictly Scoped) ─────────────────────────────── */
+[data-theme="host"],
+.theme-host {
+  color-scheme: dark;
+
+  /* Near-Black Background & Deep Purple Tonal Surfaces */
+  --host-bg: #0A0A0F;
+  --host-surface-1: #13101D;
+  --host-surface-2: #1A1528;
+  --host-surface-3: #241D36;
+  --host-surface-hover: #2F2647;
+
+  /* Borders & Hairlines */
+  --host-border: #2C2342;
+  --host-border-strong: #403360;
+
+  /* Typography Hierarchy */
+  --host-text: #F7F5FC;
+  --host-text-muted: #B4ABC9;
+  --host-text-subtle: #7D7399;
+
+  /* Primary Accent */
+  --host-accent: var(--turing-hotpink);
+  --host-accent-hover: var(--turing-hotpink-hover);
+  --host-accent-soft: var(--turing-hotpink-soft);
+  --host-accent-border: var(--turing-hotpink-border);
+
+  /* Large Container Border Radii & Concentric Inner Radius */
+  --host-card-padding: 20px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 24px;
+  --radius-card-inner: calc(var(--radius-lg) - var(--host-card-padding));
+  --radius-pill: 9999px;
+
+  /* Host Mini-Board Preview Tokens (isolated from Stage tokens) */
+  --color-cat-header: #1C1633;
+  --color-cat-border: #403360;
+  --color-tile-active: #251C47;
+  --color-tile-hover: #332761;
+  --color-tile-border: #4F3D82;
+  --color-tile-answered: #0F0C18;
+
+  /* Bind Host Utility Tokens inside Host Scope */
+  --color-host-canvas: var(--host-bg);
+  --color-host-panel: var(--host-surface-1);
+  --color-host-elevated: var(--host-surface-2);
+  --color-host-hairline: var(--host-border);
+  --color-neutral-btn: var(--host-surface-3);
+  --color-neutral-btn-hover: var(--host-surface-hover);
+
+  background-color: var(--host-bg);
+  color: var(--host-text);
+  font-family: var(--font-sans);
+}
+
+/* ─── Stage Broadcast Theme (Strictly Scoped) ────────────────────────────── */
+[data-theme="stage"],
+.theme-stage {
+  color-scheme: dark;
+
+  /* Stage Broadcast Surface & Palette (Turing Pink #ae0052) */
+  --stage-bg: #05050A;
+  --stage-cat-header: #3D001D;
+  --stage-cat-border: #AE0052;
+  --stage-tile-active: #AE0052;
+  --stage-tile-hover: #CC0060;
+  --stage-tile-border: #E01A77;
+  --stage-tile-answered: #14050D;
+  --stage-dock-bg: #0A060B;
+  --stage-dock-border: #331024;
+  --stage-clue-modal: #7A003A;
+
+  /* Bind Stage Utility Tokens inside Stage Scope */
+  --color-studio-black: var(--stage-bg);
+  --color-cat-header: var(--stage-cat-header);
+  --color-cat-border: var(--stage-cat-border);
+  --color-tile-active: var(--stage-tile-active);
+  --color-tile-hover: var(--stage-tile-hover);
+  --color-tile-border: var(--stage-tile-border);
+  --color-tile-answered: var(--stage-tile-answered);
+  --color-dock-bg: var(--stage-dock-bg);
+  --color-dock-border: var(--stage-dock-border);
+  --color-clue-modal: var(--stage-clue-modal);
+
+  /* Broadcast Radii (independent from Host --radius-lg) */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+
+  background-color: var(--stage-bg);
+  color: #FFFFFF;
+  font-family: var(--font-display);
 }
 
 /* ─── Base Layer ────────────────────────────────────────────────────────── */
@@ -43,21 +165,34 @@
   }
 
   body {
-    background-color: var(--color-studio-black);
-    color: #fff;
-    font-family: var(--font-display);
+    background-color: #0A0A0F;
+    color: #FFFFFF;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
   }
 
   ::selection {
-    background: var(--color-gold);
-    color: #000;
+    background: var(--turing-hotpink);
+    color: #FFFFFF;
+  }
+
+  [data-theme="stage"] ::selection,
+  .theme-stage ::selection {
+    background: var(--turing-hotpink);
+    color: #FFFFFF;
   }
 
   /* Scrollbars */
-  ::-webkit-scrollbar       { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: #090d16; }
-  ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
-  ::-webkit-scrollbar-thumb:hover { background: var(--color-award); }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0A0A0F; }
+  ::-webkit-scrollbar-thumb { background: #2C2342; border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--turing-hotpink); }
+
+  [data-theme="stage"] ::-webkit-scrollbar-track,
+  .theme-stage ::-webkit-scrollbar-track { background: #090D16; }
+  [data-theme="stage"] ::-webkit-scrollbar-thumb,
+  .theme-stage ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 9999px; }
+  [data-theme="stage"] ::-webkit-scrollbar-thumb:hover,
+  .theme-stage ::-webkit-scrollbar-thumb:hover { background: var(--color-award); }
 }

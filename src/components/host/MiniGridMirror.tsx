@@ -14,12 +14,16 @@ export const MiniGridMirror: React.FC = () => {
   if (currentRound === 'final') {
     return (
       <div
-        className="p-3 rounded-lg text-center"
-        style={{ background: 'var(--color-host-panel)', border: '1px solid var(--color-host-hairline)' }}
+        className="text-center"
+        style={{
+          background: 'var(--host-surface-1)',
+          borderRadius: 'var(--radius-lg)',
+          padding: 'var(--host-card-padding)',
+        }}
       >
         <p
           className="text-xs font-bold uppercase tracking-wider"
-          style={{ color: 'var(--color-daily-double)', fontFamily: 'var(--font-display)' }}
+          style={{ color: 'var(--color-daily-double)' }}
         >
           Final Jeopardy Active — Adjudication Below
         </p>
@@ -29,39 +33,34 @@ export const MiniGridMirror: React.FC = () => {
 
   return (
     <div
-      className="flex flex-col gap-2 rounded-lg p-2.5 h-full min-h-0"
+      className="flex flex-col gap-3 h-full min-h-0"
       style={{
-        background: 'var(--color-host-panel)',
-        border: '1px solid var(--color-host-hairline)',
+        background: 'var(--host-surface-1)',
+        borderRadius: 'var(--radius-lg)',
+        padding: 'var(--host-card-padding)',
       }}
     >
       {/* Header */}
-      <div
-        className="flex flex-wrap items-center justify-between gap-2 pb-1.5"
-        style={{ borderBottom: '1px solid var(--color-host-hairline)' }}
-      >
-        <div className="flex items-center gap-2">
-          <h3
-            className="text-xs font-bold uppercase tracking-wider text-blue-400"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+        <div className="flex items-center gap-2.5">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">
             Live Board Mirror
           </h3>
           <span
-            className="text-xs text-white/40 tabular-nums"
-            style={{ fontFamily: 'var(--font-mono)' }}
+            className="text-xs font-medium tabular-nums"
+            style={{ color: 'var(--host-text-subtle)' }}
           >
             ({revealedCategoryCount}/{categories.length} revealed)
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={revealNextCategory}
             disabled={revealedCategoryCount >= categories.length}
             aria-label="Reveal next category on board"
-            className="flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold transition-colors font-display disabled:opacity-30 bg-tile-active hover:bg-tile-hover border border-tile-border text-slate-200"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors disabled:opacity-35 bg-turing-hotpink hover:bg-turing-hotpink-hover text-white"
           >
             <Eye className="w-3.5 h-3.5" /> Reveal Next
           </button>
@@ -70,7 +69,7 @@ export const MiniGridMirror: React.FC = () => {
             onClick={revealAllCategories}
             disabled={revealedCategoryCount >= categories.length}
             aria-label="Reveal all categories on board"
-            className="px-2.5 py-1 rounded text-xs font-bold transition-colors font-display disabled:opacity-30 bg-neutral-btn hover:bg-neutral-btn-hover border border-host-hairline text-white/70"
+            className="px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors disabled:opacity-35 bg-neutral-btn hover:bg-neutral-btn-hover text-white/80"
           >
             Reveal All
           </button>
@@ -79,7 +78,7 @@ export const MiniGridMirror: React.FC = () => {
 
       {/* Mini Grid */}
       <div
-        className="grid gap-1 flex-1 min-h-0"
+        className="grid gap-1.5 flex-1 min-h-0"
         style={{
           gridTemplateColumns: `repeat(${colCount}, minmax(0, 1fr))`,
           gridTemplateRows: 'auto repeat(5, minmax(0, 1fr))',
@@ -89,11 +88,11 @@ export const MiniGridMirror: React.FC = () => {
         {categories.map((cat, idx) => (
           <div
             key={cat.id}
-            className="p-1 rounded text-center text-[10px] font-bold uppercase truncate flex items-center justify-center font-display"
+            className="px-2 py-1.5 text-center text-[11px] font-extrabold uppercase tracking-wide truncate flex items-center justify-center"
             style={{
-              background: idx < revealedCategoryCount ? 'var(--color-cat-header)' : 'var(--color-host-canvas)',
-              border: `1px solid ${idx < revealedCategoryCount ? 'var(--color-cat-border)' : 'var(--color-host-hairline)'}`,
-              color: idx < revealedCategoryCount ? '#ffffff' : '#64748B',
+              borderRadius: 'var(--radius-card-inner)',
+              background: idx < revealedCategoryCount ? 'var(--color-cat-header)' : 'var(--host-surface-2)',
+              color: idx < revealedCategoryCount ? '#FFFFFF' : 'var(--host-text-subtle)',
             }}
             title={`${cat.title}${cat.commentary ? ` — ${cat.commentary}` : ''}`}
           >
@@ -120,41 +119,36 @@ export const MiniGridMirror: React.FC = () => {
                 onClick={() => selectClue(cat.id, clue.id)}
                 aria-label={`${cat.title} for ${clue.points} points`}
                 title={`Q: ${clue.clueText}\nA: ${clue.answerText}`}
-                className={`relative flex flex-col items-center justify-center py-1 px-1 rounded text-xs transition-colors h-full min-h-0 ${
+                className={`relative flex flex-col items-center justify-center py-1 px-1.5 transition-colors h-full min-h-0 ${
                   !isActive && !isAnswered ? 'hover:bg-tile-hover' : ''
                 }`}
                 style={{
+                  borderRadius: 'var(--radius-card-inner)',
                   background: isActive
-                    ? 'rgba(245,158,11,0.2)'
+                    ? 'rgba(245,158,11,0.22)'
                     : isAnswered
                     ? 'var(--color-tile-answered)'
                     : 'var(--color-tile-active)',
-                  border: isActive
-                    ? '1px solid var(--color-daily-double)'
-                    : isAnswered
-                    ? '1px solid rgba(255,255,255,0.05)'
-                    : '1px solid var(--color-tile-border)',
-                  outline: isActive ? '2px solid var(--color-daily-double)' : 'none',
-                  outlineOffset: '1px',
+                  boxShadow: isActive ? 'inset 0 0 0 2px var(--color-daily-double)' : 'none',
                 }}
               >
                 {clue.isDailyDouble && (
-                  <span className="absolute top-0.5 right-0.5" title="Daily Double!">
+                  <span className="absolute top-1 right-1" title="Daily Double!">
                     <Sparkles className="w-2.5 h-2.5 text-daily-double" />
                   </span>
                 )}
 
                 <span
-                  className="font-black text-xs tabular-nums font-display"
+                  className="font-extrabold text-sm lg:text-base leading-none tabular-nums tracking-tight"
                   style={{
-                    color: isAnswered ? 'rgba(255, 255, 255, 0.2)' : 'var(--color-gold)',
+                    color: isAnswered ? 'rgba(255, 255, 255, 0.25)' : 'var(--color-gold)',
                   }}
                 >
                   {clue.points}
                 </span>
 
                 {isAnswered && (
-                  <span className="text-[9px] flex items-center gap-0.5 mt-0.5 truncate max-w-full px-0.5">
+                  <span className="text-[10px] font-semibold flex items-center gap-0.5 mt-0.5 truncate max-w-full px-1">
                     {winner ? (
                       <>
                         <Check className="w-2.5 h-2.5 shrink-0" style={{ color: winner.color }} />
@@ -163,7 +157,7 @@ export const MiniGridMirror: React.FC = () => {
                     ) : (
                       <>
                         <Minus className="w-2.5 h-2.5 text-white/30" />
-                        <span className="text-white/30">Passed</span>
+                        <span className="text-white/35">Passed</span>
                       </>
                     )}
                   </span>

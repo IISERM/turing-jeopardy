@@ -41,10 +41,12 @@ export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
 
   return (
     <div
-      className="flex flex-col gap-2 px-3 py-2 rounded-lg"
+      className="flex flex-col gap-2.5"
       style={{
-        background: buzzedTeam ? 'rgba(255,208,38,0.08)' : 'var(--color-host-panel)',
-        border: `1px solid ${buzzedTeam ? 'rgba(255,208,38,0.45)' : 'var(--color-host-hairline)'}`,
+        background: buzzedTeam ? 'rgba(255,208,38,0.1)' : 'var(--host-surface-1)',
+        borderRadius: 'var(--radius-lg)',
+        padding: 'var(--host-card-padding)',
+        boxShadow: buzzedTeam ? 'inset 0 0 0 1.5px rgba(255,208,38,0.45)' : 'none',
       }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -57,10 +59,10 @@ export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
               setEditingOrigin((v) => !v);
             }}
             title={connectionError ?? `Connected to ${serverOrigin} (click to edit)`}
-            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold border transition-opacity hover:opacity-85 ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold transition-opacity hover:opacity-85 ${
               isConnected
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-award'
-                : 'bg-rose-500/10 border-rose-500/30 text-deduct'
+                ? 'bg-emerald-500/15 text-award'
+                : 'bg-rose-500/15 text-deduct'
             }`}
           >
             <span className={`w-1.5 h-1.5 rounded-full ${isConnected ? 'bg-award' : 'bg-deduct'}`} />
@@ -71,14 +73,15 @@ export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
             type="button"
             onClick={() => setShowRoster((v) => !v)}
             title="Click to manage connected devices / kick slots"
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-host-canvas border border-host-hairline text-slate-300 hover:border-slate-500 transition-colors"
+            className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold text-slate-300 hover:bg-white/10 transition-colors"
+            style={{ background: 'var(--host-surface-2)' }}
           >
             <Users className="w-3 h-3 text-slate-400" />
             {connectedTeams.length} {connectedTeams.length === 1 ? 'Team' : 'Teams'}
           </button>
 
           {joinLocked && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 border border-amber-500/40 text-daily-double">
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-daily-double">
               <Lock className="w-3 h-3" />
               Joins Locked
             </span>
@@ -86,15 +89,15 @@ export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
 
           {buzzedTeam ? (
             <div className="flex items-center gap-2 min-w-0">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-black bg-gold text-black">
+              <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-black bg-gold text-black">
                 <Zap className="w-3 h-3 fill-current" />
                 1ST: {buzzedTeam}
               </span>
               {firstBuzz?.reactionMs !== undefined && firstBuzz.reactionMs !== null && (
                 <span
-                  className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                  className={`text-[10px] tabular-nums px-2 py-0.5 rounded-full ${
                     firstBuzz.suspicious
-                      ? 'bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold'
+                      ? 'bg-amber-500/20 text-amber-300 font-bold'
                       : 'text-slate-400'
                   }`}
                   title={firstBuzz.suspicious ? 'Unusually fast reaction (<80ms)' : 'Reaction time'}
@@ -105,7 +108,8 @@ export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
               {runnersUp.map((entry) => (
                 <span
                   key={`${entry.rank}-${entry.teamName}`}
-                  className="text-xs font-semibold text-slate-300 truncate max-w-[120px]"
+                  className="text-xs font-semibold text-slate-300 truncate max-w-[120px] px-2.5 py-0.5 rounded-full"
+                  style={{ background: 'var(--host-surface-2)' }}
                 >
                   #{entry.rank} {entry.teamName}
                 </span>
@@ -113,7 +117,7 @@ export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
             </div>
           ) : (
             <span
-              className={`text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${
+              className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                 roundState === 'OPEN'
                   ? 'bg-emerald-500/15 text-award'
                   : 'text-slate-400'
@@ -131,10 +135,10 @@ export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
             onClick={() => setJoinLocked(!joinLocked)}
             disabled={!isConnected}
             title={joinLocked ? 'Unlock new team joins' : 'Lock joins so no new teams can enter'}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold transition-colors disabled:opacity-35 border ${
+            className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-colors disabled:opacity-35 ${
               joinLocked
-                ? 'bg-amber-500/15 border-amber-500/40 text-daily-double'
-                : 'bg-neutral-btn hover:bg-neutral-btn-hover border-host-hairline text-slate-300'
+                ? 'bg-amber-500/20 text-daily-double'
+                : 'bg-neutral-btn hover:bg-neutral-btn-hover text-slate-300'
             }`}
           >
             {joinLocked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
@@ -145,7 +149,7 @@ export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
             onClick={openBuzzer}
             disabled={!isConnected || roundState === 'OPEN'}
             title="Arm / Open Buzzer (Hotkey B)"
-            className="flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold transition-colors disabled:opacity-35 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-award"
+            className="flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold transition-colors disabled:opacity-35 bg-emerald-500/15 hover:bg-emerald-500/25 text-award"
           >
             <Radio className="w-3 h-3" /> Arm
           </button>
@@ -154,7 +158,7 @@ export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
             onClick={resetBuzzer}
             disabled={!isConnected}
             title="Reset Buzzer Queue (Hotkey R)"
-            className="flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold transition-colors disabled:opacity-35 bg-neutral-btn hover:bg-neutral-btn-hover border border-host-hairline text-slate-200"
+            className="flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-colors disabled:opacity-35 bg-neutral-btn hover:bg-neutral-btn-hover text-slate-200"
           >
             <RotateCcw className="w-3 h-3" /> Reset
           </button>

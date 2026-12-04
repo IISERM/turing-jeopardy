@@ -37,72 +37,72 @@ export const MetroTimelineItem: React.FC<MetroTimelineItemProps> = ({
       case 'POINTS_AWARDED':
         return {
           icon: Check,
-          nodeColor: 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10',
-          badgeColor: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+          nodeColor: 'text-emerald-400 bg-emerald-500/15',
+          badgeColor: 'bg-emerald-500/15 text-emerald-400',
           trackColor: 'bg-emerald-500/30',
         };
       case 'POINTS_DEDUCTED':
         return {
           icon: X,
-          nodeColor: 'text-rose-400 border-rose-500/40 bg-rose-500/10',
-          badgeColor: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
+          nodeColor: 'text-rose-400 bg-rose-500/15',
+          badgeColor: 'bg-rose-500/15 text-rose-400',
           trackColor: 'bg-rose-500/30',
         };
       case 'CLUE_SELECTED':
         return {
           icon: HelpCircle,
-          nodeColor: 'text-indigo-300 border-indigo-500/40 bg-indigo-500/10',
-          badgeColor: 'bg-indigo-500/10 text-indigo-300 border-indigo-500/20',
+          nodeColor: 'text-indigo-300 bg-indigo-500/15',
+          badgeColor: 'bg-indigo-500/15 text-indigo-300',
           trackColor: 'bg-indigo-500/30',
         };
       case 'WAGER_PLACED':
         return {
           icon: Sparkles,
-          nodeColor: 'text-amber-400 border-amber-500/40 bg-amber-500/10',
-          badgeColor: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+          nodeColor: 'text-amber-400 bg-amber-500/15',
+          badgeColor: 'bg-amber-500/15 text-amber-400',
           trackColor: 'bg-amber-500/30',
         };
       case 'CLUE_PASSED':
         return {
           icon: SkipForward,
-          nodeColor: 'text-amber-400/80 border-amber-500/30 bg-amber-500/10',
-          badgeColor: 'bg-amber-500/10 text-amber-400/80 border-amber-500/20',
+          nodeColor: 'text-amber-400/80 bg-amber-500/15',
+          badgeColor: 'bg-amber-500/15 text-amber-400/80',
           trackColor: 'bg-white/10',
         };
       case 'ANSWER_REVEALED':
         return {
           icon: Eye,
-          nodeColor: 'text-sky-300 border-sky-500/30 bg-sky-500/10',
-          badgeColor: 'bg-sky-500/10 text-sky-300 border-sky-500/20',
+          nodeColor: 'text-sky-300 bg-sky-500/15',
+          badgeColor: 'bg-sky-500/15 text-sky-300',
           trackColor: 'bg-sky-500/20',
         };
       case 'BOARD_CONTROL':
         return {
           icon: Crown,
-          nodeColor: 'text-purple-300 border-purple-500/40 bg-purple-500/10',
-          badgeColor: 'bg-purple-500/10 text-purple-300 border-purple-500/20',
+          nodeColor: 'text-purple-300 bg-purple-500/15',
+          badgeColor: 'bg-purple-500/15 text-purple-300',
           trackColor: 'bg-purple-500/30',
         };
       case 'SCORE_ADJUSTED':
         return {
           icon: Sliders,
-          nodeColor: 'text-cyan-300 border-cyan-500/40 bg-cyan-500/10',
-          badgeColor: 'bg-cyan-500/10 text-cyan-300 border-cyan-500/20',
+          nodeColor: 'text-cyan-300 bg-cyan-500/15',
+          badgeColor: 'bg-cyan-500/15 text-cyan-300',
           trackColor: 'bg-cyan-500/30',
         };
       case 'ROUND_CHANGED':
         return {
           icon: Layers,
-          nodeColor: 'text-amber-300 border-amber-500/40 bg-amber-500/10',
-          badgeColor: 'bg-amber-500/10 text-amber-300 border-amber-500/20',
+          nodeColor: 'text-amber-300 bg-amber-500/15',
+          badgeColor: 'bg-amber-500/15 text-amber-300',
           trackColor: 'bg-white/15',
         };
       case 'GAME_RESET':
       default:
         return {
           icon: RefreshCw,
-          nodeColor: 'text-slate-300 border-slate-500/40 bg-slate-500/10',
-          badgeColor: 'bg-slate-500/10 text-slate-300 border-slate-500/20',
+          nodeColor: 'text-slate-300 bg-slate-500/15',
+          badgeColor: 'bg-slate-500/15 text-slate-300',
           trackColor: 'bg-white/10',
         };
     }
@@ -126,7 +126,7 @@ export const MetroTimelineItem: React.FC<MetroTimelineItemProps> = ({
       {/* Metro Station Node */}
       <div className="relative z-10 shrink-0">
         <div
-          className={`w-5 h-5 rounded-full border flex items-center justify-center transition-all duration-200 ${config.nodeColor}`}
+          className={`w-5 h-5 rounded-full flex items-center justify-center transition-all duration-200 ${config.nodeColor}`}
         >
           <IconComponent className="w-2.5 h-2.5" />
         </div>
@@ -137,8 +137,8 @@ export const MetroTimelineItem: React.FC<MetroTimelineItemProps> = ({
 
       {/* Timestamp */}
       <span
-        className="text-[10px] tabular-nums shrink-0"
-        style={{ fontFamily: 'var(--font-mono)', color: 'rgba(255, 255, 255, 0.4)' }}
+        className="text-[11px] font-medium tabular-nums shrink-0"
+        style={{ color: 'var(--host-text-subtle)' }}
       >
         {formatTime(event.timestamp)}
       </span>
@@ -146,8 +146,7 @@ export const MetroTimelineItem: React.FC<MetroTimelineItemProps> = ({
       {/* Badge */}
       {event.badge && (
         <span
-          className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 tracking-wide ${config.badgeColor}`}
-          style={{ fontFamily: 'var(--font-clue)' }}
+          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 tracking-wide opacity-80 ${config.badgeColor}`}
         >
           {event.badge}
         </span>
@@ -162,10 +161,9 @@ export const MetroTimelineItem: React.FC<MetroTimelineItemProps> = ({
           />
         )}
         <span
-          className="text-xs truncate"
+          className="text-xs font-medium truncate"
           style={{
-            fontFamily: 'var(--font-clue)',
-            color: 'rgba(255, 255, 255, 0.85)',
+            color: 'var(--host-text-muted)',
           }}
           title={event.description}
         >

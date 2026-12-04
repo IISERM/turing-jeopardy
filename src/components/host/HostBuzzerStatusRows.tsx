@@ -28,14 +28,14 @@ export const HostBuzzerStatusRows: React.FC<HostBuzzerStatusRowsProps> = ({
   return (
     <>
       {pendingNameChanges.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-host-hairline">
+        <div className="flex flex-wrap items-center gap-2 pt-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-daily-double">
             Rename Requests:
           </span>
           {pendingNameChanges.map((req) => (
             <div
               key={req.requestId}
-              className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-xs bg-host-canvas border border-amber-500/30"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs bg-amber-500/10"
             >
               <span className="text-slate-400 truncate max-w-[100px]">{req.oldName}</span>
               <span className="text-slate-500">→</span>
@@ -44,19 +44,19 @@ export const HostBuzzerStatusRows: React.FC<HostBuzzerStatusRowsProps> = ({
                 type="button"
                 onClick={() => approveNameChange(req.requestId)}
                 aria-label={`Approve rename ${req.oldName} to ${req.newName}`}
-                className="p-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/35 text-award"
+                className="p-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/35 text-award"
                 title="Approve"
               >
-                <Check className="w-3.5 h-3.5" />
+                <Check className="w-3 h-3" />
               </button>
               <button
                 type="button"
                 onClick={() => denyNameChange(req.requestId)}
                 aria-label={`Deny rename ${req.oldName} to ${req.newName}`}
-                className="p-0.5 rounded bg-rose-500/20 hover:bg-rose-500/35 text-deduct"
+                className="p-1 rounded-full bg-rose-500/20 hover:bg-rose-500/35 text-deduct"
                 title="Deny"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-3 h-3" />
               </button>
             </div>
           ))}
@@ -64,7 +64,7 @@ export const HostBuzzerStatusRows: React.FC<HostBuzzerStatusRowsProps> = ({
       )}
 
       {lockedOutTeams.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-host-hairline text-[11px]">
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 text-[11px]">
           <span className="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-deduct">
             <Lock className="w-3 h-3" />
             Locked Out:
@@ -72,7 +72,7 @@ export const HostBuzzerStatusRows: React.FC<HostBuzzerStatusRowsProps> = ({
           {lockedOutTeams.map((t) => (
             <span
               key={t.id}
-              className="px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-rose-200 font-semibold"
+              className="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-200 font-semibold"
             >
               {t.name}
             </span>
@@ -81,16 +81,17 @@ export const HostBuzzerStatusRows: React.FC<HostBuzzerStatusRowsProps> = ({
       )}
 
       {showPlayers && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-host-hairline text-[11px]">
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 text-[11px]">
           <span className="font-bold uppercase tracking-wider text-slate-400">Devices:</span>
           {registeredPlayers.map((p) => (
             <span
               key={p.socketId}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ${
                 p.online
-                  ? 'bg-host-canvas border-host-hairline text-slate-200'
-                  : 'bg-host-canvas/50 border-host-hairline/50 text-slate-500'
+                  ? 'text-slate-200'
+                  : 'text-slate-500 opacity-70'
               }`}
+              style={{ background: 'var(--host-surface-2)' }}
             >
               <span className={`w-1.5 h-1.5 rounded-full ${p.online ? 'bg-award' : 'bg-slate-600'}`} />
               <span className="truncate max-w-[110px]">{p.teamName}</span>

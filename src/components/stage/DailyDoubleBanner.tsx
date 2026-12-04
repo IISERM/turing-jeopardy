@@ -18,14 +18,14 @@ export const DailyDoubleBanner: React.FC<Props> = ({ controlTeam }) => (
     transition={{ type: 'spring', stiffness: 260, damping: 22, mass: 0.8 }}
     className="flex flex-col items-center justify-center px-16 py-12 rounded-2xl"
     style={{
-      background: 'linear-gradient(135deg, #14248A 0%, #1D33B8 50%, #0D1333 100%)',
-      border: '4px solid var(--color-gold)',
-      boxShadow: '0 0 80px rgba(255,208,38,0.3)',
+      background: 'linear-gradient(135deg, #AE0052 0%, #CC0060 50%, #3D001D 100%)',
+      border: '4px solid #E01A77',
+      boxShadow: '0 0 80px rgba(174,0,82,0.5)',
     }}
   >
     <Sparkles
       className="w-16 h-16 mb-4 animate-bounce"
-      style={{ color: 'var(--color-gold)' }}
+      style={{ color: '#FFFFFF' }}
     />
     <motion.h1
       initial={{ letterSpacing: '0.5em', opacity: 0 }}
@@ -34,7 +34,7 @@ export const DailyDoubleBanner: React.FC<Props> = ({ controlTeam }) => (
       className="font-black text-7xl uppercase"
       style={{
         fontFamily: 'var(--font-display)',
-        color: 'var(--color-gold)',
+        color: '#FFFFFF',
         filter: 'drop-shadow(0 4px 0 rgba(0,0,0,0.85))',
       }}
     >

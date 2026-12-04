@@ -34,44 +34,32 @@ export const HistoryTrackerPanel: React.FC = () => {
 
   return (
     <div
-      className="flex flex-col rounded-lg overflow-hidden transition-all duration-200"
+      className="flex flex-col gap-3 overflow-hidden transition-all duration-200"
       style={{
-        background: 'var(--color-host-panel)',
-        border: '1px solid var(--color-host-hairline)',
-        height: isCollapsed ? '38px' : '100%',
-        minHeight: isCollapsed ? '38px' : '140px',
+        background: 'var(--host-surface-1)',
+        borderRadius: 'var(--radius-lg)',
+        padding: 'var(--host-card-padding)',
+        height: isCollapsed ? 'auto' : '100%',
+        minHeight: isCollapsed ? undefined : '160px',
+        maxHeight: isCollapsed ? undefined : '240px',
       }}
     >
-      {/* ── Compact Header Bar (36px) ── */}
-      <div
-        className="flex items-center justify-between px-3 shrink-0 select-none"
-        style={{
-          height: '36px',
-          borderBottom: isCollapsed ? 'none' : '1px solid var(--color-host-hairline)',
-        }}
-      >
+      {/* ── Compact Header Bar ── */}
+      <div className="flex items-center justify-between shrink-0 select-none">
         {/* Left: Station Indicator & Title */}
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span
-              className="text-xs font-bold uppercase tracking-wider"
-              style={{
-                fontFamily: 'var(--font-display)',
-                color: 'rgba(255, 255, 255, 0.9)',
-              }}
-            >
+            <span className="text-xs font-extrabold uppercase tracking-wider text-white">
               Game Timeline
             </span>
           </div>
 
           <span
-            className="text-[10px] tabular-nums px-1.5 py-0.2 rounded-full border"
+            className="text-[11px] font-medium tabular-nums px-2.5 py-0.5 rounded-full"
             style={{
-              fontFamily: 'var(--font-mono)',
-              background: 'rgba(255, 255, 255, 0.05)',
-              borderColor: 'var(--color-host-hairline)',
-              color: 'rgba(255, 255, 255, 0.5)',
+              background: 'var(--host-surface-2)',
+              color: 'var(--host-text-subtle)',
             }}
           >
             {history.length}
@@ -83,7 +71,8 @@ export const HistoryTrackerPanel: React.FC = () => {
           <div
             role="tablist"
             aria-label="Timeline event filters"
-            className="flex items-center rounded p-0.5 gap-0.5 bg-host-canvas border border-host-hairline"
+            className="flex items-center rounded-full p-0.5 gap-0.5"
+            style={{ background: 'var(--host-surface-2)' }}
           >
             {(['ALL', 'SCORES', 'CARDS', 'STATE'] as const).map((tab) => {
               const active = filter === tab;
@@ -93,9 +82,10 @@ export const HistoryTrackerPanel: React.FC = () => {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setFilter(tab)}
-                  className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-colors duration-150 ${
-                    active ? 'bg-indigo-700 text-white' : 'text-white/45 hover:text-white hover:bg-white/5'
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold transition-colors duration-150 ${
+                    active ? 'bg-turing-hotpink text-white' : 'hover:text-white hover:bg-white/5'
                   }`}
+                  style={active ? undefined : { color: 'var(--host-text-subtle)' }}
                 >
                   {tab}
                 </button>
@@ -111,21 +101,23 @@ export const HistoryTrackerPanel: React.FC = () => {
               onClick={() => setConfirmClear(true)}
               title="Clear timeline history"
               aria-label="Clear timeline history"
-              className="p-1 rounded text-white/40 hover:text-rose-400 hover:bg-white/5 transition-colors duration-150"
+              className="p-1.5 rounded-full hover:text-rose-400 hover:bg-white/5 transition-colors duration-150"
+              style={{ color: 'var(--host-text-subtle)' }}
             >
-              <Trash2 className="w-3 h-3" />
+              <Trash2 className="w-3.5 h-3.5" />
             </button>
           ) : (
             <div className="flex items-center gap-1">
               <button
                 onClick={() => { clearHistory(); setConfirmClear(false); }}
-                className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white hover:bg-rose-500"
+                className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white hover:bg-rose-500"
               >
                 Clear
               </button>
               <button
                 onClick={() => setConfirmClear(false)}
-                className="px-1.5 py-0.5 rounded text-[10px] text-white/60 hover:text-white"
+                className="px-2.5 py-0.5 rounded-full text-[10px] hover:text-white"
+                style={{ color: 'var(--host-text-subtle)' }}
               >
                 Cancel
               </button>
@@ -137,7 +129,8 @@ export const HistoryTrackerPanel: React.FC = () => {
             title={isCollapsed ? 'Expand Timeline' : 'Collapse Timeline'}
             aria-label={isCollapsed ? 'Expand Timeline' : 'Collapse Timeline'}
             aria-expanded={!isCollapsed}
-            className="p-1 rounded text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors duration-150"
+            className="p-1.5 rounded-full hover:text-white hover:bg-white/5 transition-colors duration-150"
+            style={{ color: 'var(--host-text-subtle)' }}
           >
             {isCollapsed ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
@@ -147,8 +140,12 @@ export const HistoryTrackerPanel: React.FC = () => {
       {/* ── Scrollable Metro Rail Track Container ── */}
       {!isCollapsed && (
         <div
-          className="flex-1 min-h-0 overflow-y-auto py-1 divide-y divide-white/[0.02]"
-          style={{ scrollbarWidth: 'thin' }}
+          className="flex-1 min-h-0 overflow-y-auto py-1.5"
+          style={{
+            scrollbarWidth: 'thin',
+            background: 'var(--host-surface-2)',
+            borderRadius: 'var(--radius-card-inner)',
+          }}
         >
           {filteredHistory.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full min-h-[90px] text-center px-4 py-2 gap-1.5">

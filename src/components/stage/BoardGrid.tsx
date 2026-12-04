@@ -30,7 +30,7 @@ export const BoardGrid: React.FC = () => {
   const colCount = Math.max(1, categories.length);
 
   const handleTileClick = (catId: string, clueId: string) => {
-    // 120ms gold flash (2.2), then open clue
+    // 120ms accent flash (2.2), then open clue
     setFlashingId(clueId);
     setTimeout(() => {
       setFlashingId(null);
@@ -77,7 +77,7 @@ export const BoardGrid: React.FC = () => {
             ) : (
               <span
                 className="text-xs uppercase tracking-widest"
-                style={{ fontFamily: 'var(--font-display)', color: '#2A3050' }}
+                style={{ fontFamily: 'var(--font-display)', color: '#6E2B4B' }}
               >
                 {`CAT 0${idx + 1}`}
               </span>
@@ -123,12 +123,12 @@ export const BoardGrid: React.FC = () => {
                 whileTap={{ scale: 0.97 }}
                 onClick={() => handleTileClick(cat.id, clue.id)}
                 className="group relative flex flex-col items-center justify-center rounded-md cursor-pointer"
-                animate={isFlashing ? { background: '#FFD026' } : { background: 'var(--color-tile-active)' }}
-                style={{ border: isFlashing ? '2px solid #FFD026' : '1px solid var(--color-tile-border)' }}
+                animate={isFlashing ? { background: '#FFFFFF' } : { background: 'var(--color-tile-active)' }}
+                style={{ border: isFlashing ? '2px solid #FFFFFF' : '1px solid var(--color-tile-border)' }}
                 onMouseEnter={(e) => {
                   if (isFlashing) return;
                   (e.currentTarget as HTMLButtonElement).style.background = 'var(--color-tile-hover)';
-                  (e.currentTarget as HTMLButtonElement).style.border = '2px solid var(--color-gold)';
+                  (e.currentTarget as HTMLButtonElement).style.border = '2px solid #FFFFFF';
                 }}
                 onMouseLeave={(e) => {
                   if (isFlashing) return;
@@ -141,7 +141,7 @@ export const BoardGrid: React.FC = () => {
                   style={{
                     fontFamily: 'var(--font-display)',
                     fontSize: 'clamp(2rem, 4vw, 3.5rem)',
-                    color: isFlashing ? '#000' : 'var(--color-gold)',
+                    color: isFlashing ? 'var(--turing-hotpink)' : '#FFFFFF',
                     filter: 'drop-shadow(0 3px 0 rgba(0,0,0,0.85))',
                     transition: 'color 80ms',
                   }}

@@ -25,7 +25,8 @@ export const StageView: React.FC = () => {
      * overflow-hidden on every layer prevents any scroll / overflow.
      */
     <div
-      className="w-screen h-screen overflow-hidden flex flex-col select-none"
+      data-theme="stage"
+      className="theme-stage w-screen h-screen overflow-hidden flex flex-col select-none"
       style={{ background: 'var(--color-studio-black)', fontFamily: 'var(--font-display)' }}
     >
       {/* ── Main Stage Area: fills all remaining height after the dock ── */}

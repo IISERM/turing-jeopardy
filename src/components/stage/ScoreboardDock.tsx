@@ -67,20 +67,20 @@ export const ScoreboardDock: React.FC = () => {
             animate={isWrong ? 'shake' : isCorrect ? 'pulse' : 'idle'}
             className="relative flex items-stretch rounded-md overflow-hidden"
             style={{
-              background: hasControl ? '#14192E' : '#0C0F1C',
+              background: hasControl ? '#260818' : '#12060D',
               border: hasControl
-                ? '2px solid var(--color-gold)'
+                ? '2px solid var(--turing-hotpink)'
                 : '1px solid var(--color-dock-border)',
             }}
           >
-            {/* ── Sliding gold board-control ring (layoutId 2.4) ── */}
+            {/* ── Sliding hotpink board-control ring (layoutId 2.4) ── */}
             {hasControl && (
               <motion.div
                 layoutId="board-control-ring"
                 className="absolute inset-0 rounded-md pointer-events-none"
                 style={{
-                  border: '2px solid var(--color-gold)',
-                  boxShadow: '0 0 14px rgba(255,208,38,0.35)',
+                  border: '2px solid var(--turing-hotpink)',
+                  boxShadow: '0 0 14px rgba(174,0,82,0.55)',
                 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 28 }}
               />

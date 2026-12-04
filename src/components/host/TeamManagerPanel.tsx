@@ -45,29 +45,23 @@ export const TeamManagerPanel: React.FC<TeamManagerPanelProps> = ({ connectedTea
 
   return (
     <div
-      className="flex flex-col gap-3 rounded-xl p-4 h-full min-h-0"
+      className="flex flex-col gap-3 h-full min-h-0"
       style={{
-        background: 'var(--color-host-panel)',
-        border: '1px solid var(--color-host-hairline)',
-        fontFamily: 'var(--font-display)',
+        background: 'var(--host-surface-1)',
+        borderRadius: 'var(--radius-lg)',
+        padding: 'var(--host-card-padding)',
       }}
     >
       {/* ── Panel Header ── */}
-      <div
-        className="flex flex-wrap items-center justify-between gap-2 pb-2.5"
-        style={{ borderBottom: '1px solid var(--color-host-hairline)' }}
-      >
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
         <div className="flex items-center gap-2">
-          <Users className="w-4 h-4 text-blue-400" />
-          <h3
-            className="text-xs font-bold uppercase tracking-wider text-blue-400"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
+          <Users className="w-4 h-4 text-turing-hotpink" />
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">
             Teams &amp; Score Override
           </h3>
           <span
-            className="text-xs"
-            style={{ color: 'rgba(255, 255, 255, 0.4)', fontFamily: 'var(--font-mono)' }}
+            className="text-xs font-medium tabular-nums"
+            style={{ color: 'var(--host-text-subtle)' }}
           >
             ({teams.length}/8)
           </span>
@@ -79,7 +73,7 @@ export const TeamManagerPanel: React.FC<TeamManagerPanelProps> = ({ connectedTea
               type="button"
               onClick={() => importBuzzerTeams(connectedTeams)}
               title="Replace/sync board teams from connected buzzer players"
-              className="flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold transition-colors bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-award"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors bg-emerald-500/15 hover:bg-emerald-500/25 text-award"
             >
               <Radio className="w-3 h-3" />
               Sync Buzzer
@@ -91,11 +85,10 @@ export const TeamManagerPanel: React.FC<TeamManagerPanelProps> = ({ connectedTea
           <button
             onClick={() => setConfirmReset(true)}
             aria-label="Reset Board and Scores"
-            className="flex items-center gap-1 px-2.5 py-1 rounded text-xs transition-colors duration-200 ease-in-out hover:bg-white/10"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors duration-200 ease-in-out hover:bg-white/10"
             style={{
-              background: 'var(--color-neutral-btn)',
-              color: 'rgba(255, 255, 255, 0.6)',
-              border: '1px solid var(--color-host-hairline)',
+              background: 'var(--host-surface-3)',
+              color: 'rgba(255, 255, 255, 0.7)',
             }}
           >
             <RotateCcw className="w-3 h-3" />
@@ -109,14 +102,14 @@ export const TeamManagerPanel: React.FC<TeamManagerPanelProps> = ({ connectedTea
                 resetGame();
                 setConfirmReset(false);
               }}
-              className="px-2 py-0.5 rounded text-white text-xs font-bold bg-rose-600/80 hover:bg-rose-600 transition-colors duration-200"
+              className="px-3 py-1 rounded-full text-white text-xs font-bold bg-rose-600/80 hover:bg-rose-600 transition-colors duration-200"
             >
               Yes
             </button>
             <button
               onClick={() => setConfirmReset(false)}
-              className="px-2 py-0.5 rounded text-xs transition-colors duration-200"
-              style={{ background: 'var(--color-neutral-btn)', color: 'rgba(255, 255, 255, 0.6)' }}
+              className="px-3 py-1 rounded-full text-xs transition-colors duration-200"
+              style={{ background: 'var(--host-surface-3)', color: 'rgba(255, 255, 255, 0.7)' }}
             >
               Cancel
             </button>
@@ -126,7 +119,7 @@ export const TeamManagerPanel: React.FC<TeamManagerPanelProps> = ({ connectedTea
       </div>
 
       {/* ── Team Cards (fluid scrollable list) ── */}
-      <div className="flex flex-col gap-2 flex-1 min-h-0 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+      <div className="flex flex-col gap-2.5 flex-1 min-h-0 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
         {teams.map((team) => (
           <TeamCard
             key={team.id}
@@ -150,12 +143,13 @@ export const TeamManagerPanel: React.FC<TeamManagerPanelProps> = ({ connectedTea
             onChange={(e) => setNewTeamName(e.target.value)}
             placeholder="New team name..."
             aria-label="New team name"
-            className="flex-1 px-3 py-1.5 rounded-lg text-xs bg-host-canvas border border-host-hairline text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500/50"
+            className="flex-1 px-4 py-2 rounded-full text-xs text-slate-200 placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-turing-hotpink/60"
+            style={{ background: 'var(--host-surface-2)' }}
           />
           <button
             type="submit"
             aria-label="Add team"
-            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors duration-200 ease-in-out"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-turing-hotpink hover:bg-turing-hotpink-hover text-white transition-colors duration-200 ease-in-out shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             Add Team

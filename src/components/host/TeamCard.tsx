@@ -23,12 +23,11 @@ export const TeamCard: React.FC<TeamCardProps> = ({
 }) => {
   return (
     <div
-      className="flex flex-col rounded-lg overflow-hidden transition-colors duration-200 ease-in-out"
+      className="flex flex-col overflow-hidden transition-colors duration-200 ease-in-out"
       style={{
-        background: 'var(--color-host-canvas)',
-        border: hasControl
-          ? `2px solid ${team.color}`
-          : '1px solid var(--color-host-hairline)',
+        background: 'var(--host-surface-2)',
+        borderRadius: 'var(--radius-card-inner)',
+        boxShadow: hasControl ? `inset 0 0 0 2px ${team.color}` : 'none',
       }}
     >
       {/* Active board-control gold top bar */}
@@ -37,12 +36,12 @@ export const TeamCard: React.FC<TeamCardProps> = ({
       )}
 
       {/* ── Line 1: Color dot + Full editable team name + Score + Crown + Delete ── */}
-      <div className="flex items-center gap-2 px-3 pt-2.5 pb-1 min-w-0">
+      <div className="flex items-center gap-2 px-3 pt-2.5 pb-1.5 min-w-0">
         <input
           type="color"
           value={team.color}
           onChange={(e) => onUpdate({ color: e.target.value })}
-          className="w-5 h-5 rounded cursor-pointer shrink-0 border-0 bg-transparent"
+          className="w-5 h-5 rounded-full cursor-pointer shrink-0 border-0 bg-transparent"
           title="Change Team Color"
           aria-label={`Change color for ${team.name}`}
         />
@@ -52,12 +51,12 @@ export const TeamCard: React.FC<TeamCardProps> = ({
           value={team.name}
           onChange={(e) => onUpdate({ name: e.target.value })}
           aria-label={`Edit name for ${team.name}`}
-          className="flex-1 min-w-0 bg-transparent text-sm font-bold font-display border-b border-transparent focus:border-current focus:outline-none"
+          className="flex-1 min-w-0 bg-transparent text-sm font-bold rounded-full px-3 py-1 focus:bg-white/5 focus:ring-1 focus:ring-turing-hotpink/50 focus:outline-none"
           style={{ color: team.color }}
         />
 
         <span
-          className="shrink-0 text-base font-black tabular-nums font-display"
+          className="shrink-0 text-base font-black tabular-nums"
           style={{
             color: team.score < 0 ? 'var(--color-deduct)' : '#F1F5F9',
             minWidth: '4rem',
@@ -71,13 +70,10 @@ export const TeamCard: React.FC<TeamCardProps> = ({
           type="button"
           onClick={onSetControl}
           aria-label={`Give board control to ${team.name}`}
-          className="shrink-0 p-1.5 rounded transition-colors duration-200 ease-in-out"
+          className="shrink-0 p-1.5 rounded-full transition-colors duration-200 ease-in-out"
           style={{
-            background: hasControl ? 'rgba(255,208,38,0.15)' : 'transparent',
-            border: hasControl
-              ? '1px solid var(--color-gold)'
-              : '1px solid var(--color-host-hairline)',
-            color: hasControl ? 'var(--color-gold)' : 'rgba(255, 255, 255, 0.4)',
+            background: hasControl ? 'rgba(255,208,38,0.18)' : 'var(--host-surface-3)',
+            color: hasControl ? 'var(--color-gold)' : 'rgba(255, 255, 255, 0.45)',
           }}
           title="Give Board Control"
         >
@@ -89,7 +85,7 @@ export const TeamCard: React.FC<TeamCardProps> = ({
           onClick={onRemove}
           disabled={!canRemove}
           aria-label={`Remove team ${team.name}`}
-          className="shrink-0 p-1.5 rounded transition-colors duration-200 ease-in-out text-white/40 hover:text-rose-400 disabled:opacity-25"
+          className="shrink-0 p-1.5 rounded-full transition-colors duration-200 ease-in-out text-white/40 hover:text-rose-400 disabled:opacity-25"
           title="Remove Team"
         >
           <Trash2 className="w-3.5 h-3.5" />
@@ -102,7 +98,7 @@ export const TeamCard: React.FC<TeamCardProps> = ({
           type="button"
           onClick={() => onAdjustScore(-100)}
           aria-label={`Deduct 100 points from ${team.name}`}
-          className="px-2 py-1 rounded text-xs font-bold transition-colors duration-200 ease-in-out bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 min-h-[30px]"
+          className="px-3 py-1 rounded-full text-xs font-bold transition-colors duration-200 ease-in-out bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 min-h-[30px]"
         >
           −100
         </button>
@@ -113,8 +109,9 @@ export const TeamCard: React.FC<TeamCardProps> = ({
           value={team.score}
           aria-label={`Score for ${team.name}`}
           onChange={(e) => onUpdate({ score: Number(e.target.value) || 0 })}
-          className="flex-1 min-w-0 px-2 py-1 rounded text-center text-sm font-black font-mono tabular-nums bg-host-panel border border-host-hairline focus:outline-none focus:ring-1 focus:ring-white/20 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="flex-1 min-w-0 px-3.5 py-1.5 rounded-full text-center text-sm font-black tabular-nums focus:outline-none focus:ring-2 focus:ring-turing-hotpink/60 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           style={{
+            background: 'var(--host-surface-3)',
             color: team.score < 0 ? 'var(--color-deduct)' : '#F1F5F9',
           }}
         />
@@ -123,7 +120,7 @@ export const TeamCard: React.FC<TeamCardProps> = ({
           type="button"
           onClick={() => onAdjustScore(100)}
           aria-label={`Award 100 points to ${team.name}`}
-          className="px-2 py-1 rounded text-xs font-bold transition-colors duration-200 ease-in-out bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/25 min-h-[30px]"
+          className="px-3 py-1 rounded-full text-xs font-bold transition-colors duration-200 ease-in-out bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 min-h-[30px]"
         >
           +100
         </button>

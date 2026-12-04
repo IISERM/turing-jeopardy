@@ -26,32 +26,27 @@ export const SoundboardDeck: React.FC = () => {
 
   return (
     <div
-      className="flex flex-col gap-3 rounded-lg p-3"
+      className="flex flex-col gap-3"
       style={{
-        background: 'var(--color-host-panel)',
-        border: '1px solid var(--color-host-hairline)',
+        background: 'var(--host-surface-1)',
+        borderRadius: 'var(--radius-lg)',
+        padding: 'var(--host-card-padding)',
       }}
     >
       {/* Header */}
-      <div
-        className="flex flex-wrap items-center justify-between gap-2 pb-2"
-        style={{ borderBottom: '1px solid var(--color-host-hairline)' }}
-      >
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
         <div className="flex items-center gap-2">
-          <Music className="w-4 h-4" style={{ color: '#60A5FA' }} />
-          <h3
-            className="text-xs font-bold uppercase tracking-wider"
-            style={{ color: '#60A5FA', fontFamily: 'var(--font-display)' }}
-          >
+          <Music className="w-4 h-4 text-turing-hotpink" />
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">
             SFX Soundboard
           </h3>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <button
             onClick={stopAllSfx}
             aria-label="Stop all audio playback"
-            className="flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold transition-colors bg-rose-500/15 hover:bg-rose-500/25 border border-deduct text-deduct"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold transition-colors bg-rose-500/15 hover:bg-rose-500/25 text-deduct"
           >
             <Square className="w-3 h-3 fill-current" /> Stop Audio
           </button>
@@ -60,11 +55,10 @@ export const SoundboardDeck: React.FC = () => {
             onClick={() => setAudioConfig(masterVolume, !isMuted)}
             aria-label={isMuted ? 'Unmute Audio' : 'Mute Audio'}
             aria-pressed={isMuted}
-            className="p-1.5 rounded transition-colors"
+            className="p-2 rounded-full transition-colors"
             style={{
-              background: isMuted ? 'rgba(244,63,94,0.15)' : 'var(--color-neutral-btn)',
-              border: `1px solid ${isMuted ? 'var(--color-deduct)' : 'var(--color-host-hairline)'}`,
-              color: isMuted ? 'var(--color-deduct)' : '#60A5FA',
+              background: isMuted ? 'rgba(244,63,94,0.18)' : 'var(--host-surface-3)',
+              color: isMuted ? 'var(--color-deduct)' : '#FFFFFF',
             }}
             title="Toggle Master Mute"
           >
@@ -85,29 +79,30 @@ export const SoundboardDeck: React.FC = () => {
               const val = parseFloat(e.target.value);
               setAudioConfig(val, val <= 0.01);
             }}
-            className="w-24 cursor-pointer accent-blue-400"
+            className="w-24 cursor-pointer accent-turing-hotpink"
             title={`Volume: ${Math.round((isMuted ? 0 : masterVolume) * 100)}%`}
           />
         </div>
       </div>
 
       {/* 8-Pad Grid */}
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-2">
         {SOUND_PADS.map((pad) => (
           <button
             key={pad.key}
             onClick={() => triggerSfx(pad.key)}
             aria-label={`Play ${pad.label} (Hotkey ${pad.hotkey})`}
             aria-keyshortcuts={pad.hotkey}
-            className="flex items-center justify-between px-2.5 py-2 rounded text-left transition-colors bg-host-canvas hover:bg-white/10 group border"
+            className="flex items-center justify-between px-3.5 py-2 rounded-full text-left transition-colors hover:bg-white/10 group"
             style={{
-              borderColor: `${pad.accentColor}33`,
+              background: 'var(--host-surface-2)',
               color: pad.accentColor,
             }}
           >
             <span className="text-xs font-bold truncate">{pad.label}</span>
             <kbd
-              className="ml-1 px-1.5 py-0.5 text-[10px] rounded shrink-0 bg-host-panel border border-host-hairline text-slate-400 font-display"
+              className="ml-1.5 px-1.5 py-0.5 text-[10px] font-semibold rounded-full shrink-0 text-slate-400"
+              style={{ background: 'var(--host-surface-1)' }}
             >
               {pad.hotkey}
             </kbd>

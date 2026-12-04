@@ -92,7 +92,7 @@ export const ClueEditorCard: React.FC<Props> = ({ clue, onUpdate }) => {
       {showExtras && (
         <div className="mt-3 pt-3 border-t border-[#161C33] grid grid-cols-1 lg:grid-cols-2 gap-3">
           <div className="flex flex-col gap-1">
-            <label className="text-[10px] font-mono uppercase tracking-wider text-amber-300/80 flex items-center gap-1.5">
+            <label className="text-[10px] uppercase tracking-wider text-amber-300/80 flex items-center gap-1.5">
               <Code className="w-3 h-3" /> Code Snippet (Optional)
             </label>
             <textarea
@@ -105,7 +105,7 @@ export const ClueEditorCard: React.FC<Props> = ({ clue, onUpdate }) => {
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-[10px] font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <label className="text-[10px] uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
               <ImageIcon className="w-3 h-3" /> Image / Audio URL (Optional)
             </label>
             <input
@@ -113,7 +113,7 @@ export const ClueEditorCard: React.FC<Props> = ({ clue, onUpdate }) => {
               value={clue.imageUrl || ''}
               onChange={(e) => onUpdate('imageUrl', e.target.value || undefined)}
               placeholder="/packs/media/example.png"
-              className="w-full px-2.5 py-1.5 rounded-lg bg-[#070914] border border-[#1E2640] focus:border-[#25389C] font-mono text-xs text-slate-200 placeholder-slate-700 outline-none"
+              className="w-full px-2.5 py-1.5 rounded-lg bg-[#070914] border border-[#1E2640] focus:border-[#25389C] text-xs text-slate-200 placeholder-slate-700 outline-none"
             />
           </div>
         </div>

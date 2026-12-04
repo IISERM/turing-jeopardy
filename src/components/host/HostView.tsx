@@ -87,7 +87,10 @@ export const HostView: React.FC = () => {
   const buzzedBoardTeamId = buzzer.resolveBoardTeamId(buzzer.buzzedTeam, teams);
 
   return (
-    <div className="flex flex-col h-screen w-full bg-host-canvas overflow-hidden text-white font-display">
+    <div
+      data-theme="host"
+      className="theme-host flex flex-col h-screen w-full bg-host-canvas overflow-hidden text-white font-sans"
+    >
       {/* ── Top Utility Bar ── */}
       <HostHeader
         pack={pack}
@@ -97,10 +100,10 @@ export const HostView: React.FC = () => {
         onLaunchStage={openProjectorWindow}
       />
 
-      {/* ── Fluid Master Split View ── */}
-      <main className="flex-1 flex min-h-0 overflow-hidden">
-        {/* ── LEFT COLUMN: Board (liquid flex-1 when idle) + Adjudicator + History ── */}
-        <div className="flex-1 flex flex-col p-4 lg:p-6 gap-4 min-h-0 overflow-hidden">
+      {/* ── Fluid Master Split Grid ── */}
+      <main className="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_390px] xl:grid-cols-[minmax(0,1fr)_420px] gap-5 p-5 min-h-0 overflow-hidden">
+        {/* ── LEFT COLUMN: Board Mirror + Adjudicator + Game Timeline ── */}
+        <section className="flex flex-col gap-5 min-h-0 min-w-0 overflow-hidden">
           {/* Live Board Mirror wrapper: liquid flex-1 when idle, shrinks when clue active */}
           <div
             className={`min-h-0 flex flex-col transition-all duration-200 ${
@@ -121,15 +124,15 @@ export const HostView: React.FC = () => {
           </div>
 
           {/* Metro-Line Live History Tracker */}
-          <div className="shrink-0">
+          <div className="shrink-0 min-h-0">
             <HistoryTrackerPanel />
           </div>
-        </div>
+        </section>
 
         {/* ── RIGHT COLUMN: Teams Sidebar (flex-1) + SFX Deck (pinned) ── */}
-        <aside className="flex flex-col w-[380px] lg:w-[400px] shrink-0 border-l border-white/5 p-4 lg:p-6 gap-4 min-h-0 overflow-hidden">
+        <aside className="flex flex-col gap-5 min-h-0 min-w-0 overflow-hidden">
           {/* Teams & Score Override (stretches to fill empty space) */}
-          <div className="flex-1 min-h-0 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+          <div className="flex-1 min-h-0 flex flex-col">
             <TeamManagerPanel connectedTeams={buzzer.connectedTeams} />
           </div>
 

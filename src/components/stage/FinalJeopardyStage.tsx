@@ -22,10 +22,10 @@ export const FinalJeopardyStage: React.FC = () => {
           >
             <div
               className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full"
-              style={{ background: 'rgba(255,208,38,0.1)', border: '1px solid rgba(255,208,38,0.3)' }}
+              style={{ background: 'var(--turing-hotpink-soft)', border: '1px solid var(--turing-hotpink-border)' }}
             >
-              <Trophy className="w-4 h-4" style={{ color: 'var(--color-gold)' }} />
-              <span className="text-xs font-black uppercase tracking-widest text-[var(--color-gold)]">
+              <Trophy className="w-4 h-4" style={{ color: '#FF5CA8' }} />
+              <span className="text-xs font-black uppercase tracking-widest text-[#FF5CA8]">
                 Final Jeopardy Round
               </span>
             </div>
@@ -38,7 +38,7 @@ export const FinalJeopardyStage: React.FC = () => {
                 borderBottom: '4px solid var(--color-cat-border)',
               }}
             >
-              <span className="text-xs font-extrabold uppercase tracking-widest block mb-2 text-[var(--color-gold)]">
+              <span className="text-xs font-extrabold uppercase tracking-widest block mb-2 text-[#FF5CA8]">
                 Final Category
               </span>
               <h1 className="font-black text-3xl md:text-5xl text-white uppercase tracking-wider leading-tight">
@@ -50,7 +50,7 @@ export const FinalJeopardyStage: React.FC = () => {
               className="flex flex-col items-center justify-center p-8 rounded-md max-w-xl w-full"
               style={{ background: 'var(--color-tile-active)', border: '2px solid var(--color-tile-border)' }}
             >
-              <Lock className="w-12 h-12 mb-3 animate-pulse" style={{ color: 'var(--color-gold)' }} />
+              <Lock className="w-12 h-12 mb-3 animate-pulse" style={{ color: '#FFFFFF' }} />
               <h2 className="text-xl md:text-2xl font-black text-white text-center leading-snug uppercase tracking-wide">
                 {finalPhase === 'WAGER' ? 'Lock In Your Final Wagers' : 'Prepare For Final Jeopardy'}
               </h2>
@@ -77,8 +77,8 @@ export const FinalJeopardyStage: React.FC = () => {
               }}
             >
               <div className="flex items-center gap-2">
-                <Trophy className="w-4 h-4 shrink-0" style={{ color: 'var(--color-gold)' }} />
-                <span className="text-xs font-black uppercase tracking-widest text-[var(--color-gold)]">
+                <Trophy className="w-4 h-4 shrink-0" style={{ color: '#FF5CA8' }} />
+                <span className="text-xs font-black uppercase tracking-widest text-[#FF5CA8]">
                   Final Jeopardy
                 </span>
               </div>
@@ -123,8 +123,8 @@ export const FinalJeopardyStage: React.FC = () => {
                   className="flex items-center gap-3 px-6 py-2.5 rounded-md"
                   style={{
                     background: 'var(--color-cat-header)',
-                    border: '2px solid var(--color-gold)',
-                    color: 'var(--color-gold)',
+                    border: '2px solid var(--turing-hotpink)',
+                    color: '#FFFFFF',
                   }}
                 >
                   <Sparkles className="w-5 h-5 animate-pulse" />
@@ -142,11 +142,11 @@ export const FinalJeopardyStage: React.FC = () => {
                   className="w-full max-w-4xl p-5 md:p-6 rounded-md text-center"
                   style={{
                     background: 'var(--color-clue-modal)',
-                    border: '2px solid var(--color-gold)',
+                    border: '2px solid var(--turing-hotpink)',
                   }}
                 >
                   <span
-                    className="text-xs md:text-sm font-black uppercase tracking-widest block mb-1 text-[var(--color-gold)]"
+                    className="text-xs md:text-sm font-black uppercase tracking-widest block mb-1 text-[#FF70B3]"
                     style={{ filter: 'drop-shadow(0 2px 0 rgba(0,0,0,0.85))' }}
                   >
                     Correct Response

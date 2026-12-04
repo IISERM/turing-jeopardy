@@ -19,14 +19,14 @@ export const HostBuzzerAliasRow: React.FC<HostBuzzerAliasRowProps> = ({
   if (unmatched.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-host-hairline text-[11px]">
+    <div className="flex flex-wrap items-center gap-2 pt-2 text-[11px]">
       <span className="font-bold uppercase tracking-wider text-amber-300">
         Unmatched Players:
       </span>
       {unmatched.map((player) => (
         <div
           key={player.socketId}
-          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-host-canvas border border-amber-500/30"
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10"
         >
           <span className="font-semibold text-white truncate max-w-[110px]">{player.teamName}</span>
           <span className="text-slate-500">→</span>
@@ -39,7 +39,8 @@ export const HostBuzzerAliasRow: React.FC<HostBuzzerAliasRowProps> = ({
                 renamePlayer(player.socketId, target.name, target.id);
               }
             }}
-            className="bg-host-panel border border-host-hairline rounded px-1.5 py-0.5 text-[11px] text-slate-200 focus:outline-none"
+            className="rounded-full px-3 py-1 text-[11px] text-slate-200 focus:outline-none focus:ring-2 focus:ring-turing-hotpink/50"
+            style={{ background: 'var(--host-surface-2)' }}
           >
             <option value="" disabled>
               Link board team...

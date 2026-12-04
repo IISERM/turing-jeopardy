@@ -36,35 +36,30 @@ export const ClueAdjudicationCard: React.FC<ClueAdjudicationCardProps> = ({ buzz
 
   return (
     <div
-      className="flex flex-col gap-3 rounded-lg p-3"
+      className="flex flex-col gap-3"
       style={{
-        background: 'var(--color-host-panel)',
-        border: '1px solid var(--color-host-hairline)',
+        background: 'var(--host-surface-1)',
+        borderRadius: 'var(--radius-lg)',
+        padding: 'var(--host-card-padding)',
       }}
     >
       {/* ── Top Bar: Clue Badge & Timer / Action Controls ── */}
-      <div
-        className="flex flex-wrap items-center justify-between gap-2 pb-2"
-        style={{ borderBottom: '1px solid var(--color-host-hairline)' }}
-      >
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
         <div className="flex items-center gap-2">
           <span
-            className="px-2 py-0.5 rounded-full text-xs font-bold"
+            className="px-3 py-1 rounded-full text-xs font-bold"
             style={{
               background: 'var(--color-tile-active)',
-              border: '1px solid var(--color-tile-border)',
               color: 'var(--color-gold)',
-              fontFamily: 'var(--font-clue)',
             }}
           >
             {categoryTitle} — {effectivePoints} PTS
           </span>
           {clue.isDailyDouble && (
             <span
-              className="px-2 py-0.5 rounded-full text-xs font-bold flex items-center gap-1"
+              className="px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1"
               style={{
-                background: 'rgba(245,158,11,0.12)',
-                border: '1px solid rgba(245,158,11,0.3)',
+                background: 'rgba(245,158,11,0.16)',
                 color: 'var(--color-daily-double)',
               }}
             >
@@ -78,14 +73,14 @@ export const ClueAdjudicationCard: React.FC<ClueAdjudicationCardProps> = ({ buzz
           <button
             onClick={() => startTimer(5)}
             aria-label="Start 5 second timer"
-            className="px-2.5 py-1 rounded text-xs transition-colors bg-neutral-btn hover:bg-neutral-btn-hover border border-host-hairline text-white/80"
+            className="px-3 py-1 rounded-full text-xs font-semibold transition-colors bg-neutral-btn hover:bg-neutral-btn-hover text-white/80"
           >
             5s
           </button>
           <button
             onClick={() => startTimer(10)}
             aria-label="Start 10 second timer"
-            className="px-2.5 py-1 rounded text-xs transition-colors bg-neutral-btn hover:bg-neutral-btn-hover border border-host-hairline text-white/80"
+            className="px-3 py-1 rounded-full text-xs font-semibold transition-colors bg-neutral-btn hover:bg-neutral-btn-hover text-white/80"
           >
             10s
           </button>
@@ -93,10 +88,10 @@ export const ClueAdjudicationCard: React.FC<ClueAdjudicationCardProps> = ({ buzz
             onClick={toggleTimer}
             aria-label={timerRunning ? 'Pause timer' : 'Start timer'}
             aria-live="polite"
-            className={`px-2.5 py-1 rounded text-xs font-bold flex items-center gap-1 transition-colors border ${
+            className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 transition-colors ${
               timerRunning
-                ? 'bg-amber-500/15 border-daily-double text-daily-double'
-                : 'bg-neutral-btn border-host-hairline text-white'
+                ? 'bg-amber-500/20 text-daily-double'
+                : 'bg-neutral-btn text-white'
             }`}
           >
             {timerRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
@@ -106,21 +101,21 @@ export const ClueAdjudicationCard: React.FC<ClueAdjudicationCardProps> = ({ buzz
             onClick={revealClueAnswer}
             disabled={phase === 'ANSWER_REVEALED'}
             aria-label="Reveal Answer on Stage"
-            className="px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1 transition-colors disabled:opacity-30 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-award"
+            className="px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 transition-colors disabled:opacity-30 bg-emerald-500/15 hover:bg-emerald-500/25 text-award"
           >
             <Eye className="w-3 h-3" /> Reveal Answer
           </button>
           <button
             onClick={() => closeActiveClue(true)}
             aria-label="Pass clue and close"
-            className="px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1 transition-colors bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-daily-double"
+            className="px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 transition-colors bg-amber-500/15 hover:bg-amber-500/25 text-daily-double"
           >
             <SkipForward className="w-3 h-3" /> Pass
           </button>
           <button
             onClick={() => closeActiveClue(false)}
             aria-label="Cancel clue without closing tile"
-            className="px-2 py-1 rounded text-xs flex items-center gap-1 transition-colors hover:bg-white/10 bg-neutral-btn border border-host-hairline text-white/50"
+            className="px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 transition-colors hover:bg-white/10 bg-neutral-btn text-white/60"
             title="Cancel without marking tile answered"
           >
             <ArrowLeft className="w-3 h-3" /> Cancel
@@ -131,10 +126,10 @@ export const ClueAdjudicationCard: React.FC<ClueAdjudicationCardProps> = ({ buzz
       {/* ── Daily Double Wager Lock Prompt ── */}
       {phase === 'DAILY_DOUBLE_WAGER' && (
         <div
-          className="flex flex-wrap items-center justify-between gap-2.5 p-2.5 rounded-lg"
+          className="flex flex-wrap items-center justify-between gap-2.5 p-3"
           style={{
-            background: 'rgba(245,158,11,0.08)',
-            border: '1px solid rgba(245,158,11,0.3)',
+            background: 'rgba(245,158,11,0.1)',
+            borderRadius: 'var(--radius-card-inner)',
           }}
         >
           <div className="text-xs text-amber-200/90 font-medium">
@@ -148,16 +143,15 @@ export const ClueAdjudicationCard: React.FC<ClueAdjudicationCardProps> = ({ buzz
               min={100}
               value={wagerInput}
               onChange={(e) => setWagerInput(e.target.value)}
-              className="w-24 px-2.5 py-1 rounded text-xs font-mono font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/50"
+              className="w-28 px-4 py-1.5 rounded-full text-xs tabular-nums font-bold focus:outline-none focus:ring-2 focus:ring-turing-hotpink/60 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               style={{
-                background: 'var(--color-host-canvas)',
-                border: '1px solid var(--color-host-hairline)',
+                background: 'var(--host-surface-2)',
                 color: 'var(--color-gold)',
               }}
             />
             <button
               onClick={() => setDailyDoubleWager(Math.max(0, Number(wagerInput) || clue.points))}
-              className="px-3 py-1 rounded text-xs font-bold transition-colors duration-200 ease-in-out bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40"
+              className="px-4 py-1.5 rounded-full text-xs font-bold transition-colors duration-200 ease-in-out bg-turing-hotpink hover:bg-turing-hotpink-hover text-white"
             >
               Lock Wager
             </button>

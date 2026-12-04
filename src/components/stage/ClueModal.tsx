@@ -98,7 +98,7 @@ export const ClueModal: React.FC<ClueModalProps> = ({
             )}
             <span
               className="font-black text-4xl tabular-nums"
-              style={{ fontFamily: 'var(--font-display)', color: 'var(--color-gold)', filter: 'drop-shadow(0 3px 0 rgba(0,0,0,0.85))' }}
+              style={{ fontFamily: 'var(--font-display)', color: '#FFFFFF', filter: 'drop-shadow(0 3px 0 rgba(0,0,0,0.85))' }}
             >
               {wager !== null ? `WAGER: ${wager}` : `${displayPoints}`}
             </span>
@@ -119,8 +119,8 @@ export const ClueModal: React.FC<ClueModalProps> = ({
               </p>
               {clue.codeSnippet && (
                 <pre
-                  className="w-full max-w-4xl text-left rounded-xl p-6 overflow-x-auto text-2xl"
-                  style={{ fontFamily: 'var(--font-mono)', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.12)', color: '#6EE7B7' }}
+                  className="w-full max-w-4xl text-left rounded-xl p-6 overflow-x-auto text-2xl font-mono"
+                  style={{ background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.12)', color: '#6EE7B7' }}
                 >
                   <code>{clue.codeSnippet}</code>
                 </pre>
@@ -130,7 +130,7 @@ export const ClueModal: React.FC<ClueModalProps> = ({
               )}
               {clue.audioUrl && (
                 <div className="flex items-center gap-3 px-6 py-3 rounded-full" style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.15)' }}>
-                  <Volume2 className="w-6 h-6 animate-pulse" style={{ color: 'var(--color-gold)' }} />
+                  <Volume2 className="w-6 h-6 animate-pulse" style={{ color: '#FFFFFF' }} />
                   <audio controls autoPlay src={clue.audioUrl} className="h-10" />
                 </div>
               )}

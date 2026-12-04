@@ -34,7 +34,7 @@ export const App: React.FC = () => {
 
   if (route === 'editor') {
     return (
-      <div className="min-h-screen bg-slate-950 text-white">
+      <div data-theme="host" className="theme-host min-h-screen bg-host-canvas text-white font-sans">
         <PackEditorModal onClose={() => (window.location.hash = '#/host')} />
       </div>
     );
