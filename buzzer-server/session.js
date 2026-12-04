@@ -1,3 +1,9 @@
+/**
+ * Adapted from Zenith Buzzer (https://github.com/Mohammed-Asfar/zenith-buzzer)
+ * Licensed under the MIT License - see buzzer-server/LICENSE for full text.
+ * Modified for Turing Jeopardy (standalone Node/Socket.IO integration & custom UI).
+ */
+
 // Session & Round state machine
 const {
     ROUND_IDLE,

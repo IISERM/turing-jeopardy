@@ -1,3 +1,9 @@
+/**
+ * Adapted from Zenith Buzzer (https://github.com/Mohammed-Asfar/zenith-buzzer)
+ * Licensed under the MIT License - see buzzer-server/LICENSE for full text.
+ * Modified for Turing Jeopardy (standalone Node/Socket.IO integration & custom UI).
+ */
+
 // Standalone Express + Socket.IO server
 const express = require('express');
 const http = require('http');
