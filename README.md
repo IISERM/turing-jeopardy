@@ -241,6 +241,10 @@ Question packs are clean, portable JSON files. A sample question pack is provide
 
 ---
 
+## Acknowledgments & Third-Party Licenses
+
+- **Buzzer System:** Adapted from [Zenith Buzzer](https://github.com/Mohammed-Asfar/zenith-buzzer) by Mohammed Asfar, licensed under the MIT License. Modified to run as a standalone Socket.IO service integrated directly into the Turing Jeopardy host board.
+
 ## License
 
 Created by **Turing Club**. Released under the MIT License.
