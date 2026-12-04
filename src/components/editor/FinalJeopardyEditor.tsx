@@ -60,9 +60,9 @@ export const FinalJeopardyEditor: React.FC<Props> = ({ finalJeopardy, onUpdate }
         </div>
 
         {/* Clue Text */}
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Clue Text (Presented on Stage)
+            Clue Text
           </label>
           <textarea
             rows={3}
@@ -75,9 +75,9 @@ export const FinalJeopardyEditor: React.FC<Props> = ({ finalJeopardy, onUpdate }
         </div>
 
         {/* Correct Answer */}
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <label className="text-[11px] font-bold uppercase tracking-wider text-award">
-            Correct Answer (Host Solution)
+            Correct Answer
           </label>
           <textarea
             rows={2}

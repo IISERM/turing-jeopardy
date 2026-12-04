@@ -12,6 +12,7 @@ import {
 } from '../types/game';
 import { SAMPLE_PACK } from '../data/samplePack';
 import { soundManager } from '../utils/SoundManager';
+import { getRoundBadge, getRoundCategories, getRoundHistoryLabel } from '../utils/rounds';
 
 const CHANNEL_NAME = 'turing_jeopardy_sync';
 const channel = typeof window !== 'undefined' ? new BroadcastChannel(CHANNEL_NAME) : null;
@@ -118,10 +119,10 @@ export const useGameStore = create<GameState & GameActions>()(
 
         setRound: (round) => {
           const { pack, history } = get();
-          const catCount = round === 'round2' ? (pack.round2?.length || 0) : pack.round1.length;
-          const label = round === 'round1' ? 'Single Jeopardy' : round === 'round2' ? 'Double Jeopardy' : 'Final Jeopardy';
+          const catCount = getRoundCategories(pack, round).length;
+          const label = getRoundHistoryLabel(round);
           const evt = createHistoryEvent('ROUND_CHANGED', 'Round Transition', `Advanced to ${label}`, {
-            badge: round === 'round1' ? 'R1' : round === 'round2' ? 'R2' : 'FINAL',
+            badge: getRoundBadge(round),
           });
           broadcastState({
             currentRound: round,
@@ -135,7 +136,7 @@ export const useGameStore = create<GameState & GameActions>()(
 
         revealNextCategory: () => {
           const { currentRound, pack, revealedCategoryCount } = get();
-          const max = currentRound === 'round2' ? (pack.round2?.length || 0) : pack.round1.length;
+          const max = getRoundCategories(pack, currentRound).length;
           if (revealedCategoryCount < max) {
             playAndBroadcastSfx('category_reveal');
             broadcastState({ revealedCategoryCount: revealedCategoryCount + 1 });
@@ -144,14 +145,14 @@ export const useGameStore = create<GameState & GameActions>()(
 
         revealAllCategories: () => {
           const { currentRound, pack } = get();
-          const max = currentRound === 'round2' ? (pack.round2?.length || 0) : pack.round1.length;
+          const max = getRoundCategories(pack, currentRound).length;
           playAndBroadcastSfx('category_reveal');
           broadcastState({ revealedCategoryCount: max });
         },
 
         selectClue: (categoryId, clueId) => {
           const { pack, currentRound, history } = get();
-          const categories = currentRound === 'round2' ? (pack.round2 || []) : pack.round1;
+          const categories = getRoundCategories(pack, currentRound);
           const category = categories.find((c) => c.id === categoryId);
           const clue = category?.clues.find((cl) => cl.id === clueId);
           if (!category || !clue) return;

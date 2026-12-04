@@ -1,6 +1,7 @@
 import React from 'react';
 import { QuestionPack, RoundType } from '../../types/game';
 import { ExternalLink, FileJson } from 'lucide-react';
+import { getAvailablePlayableRounds, getRoundShortLabel } from '../../utils/rounds';
 
 interface HostHeaderProps {
   pack: QuestionPack;
@@ -36,16 +37,10 @@ export const HostHeader: React.FC<HostHeaderProps> = ({
         <div
           role="tablist"
           aria-label="Game Rounds"
-          className="flex items-center rounded-full p-1 gap-1"
+          className="flex items-center rounded-full p-1 gap-1 overflow-x-auto"
           style={{ background: 'var(--host-surface-2)' }}
         >
-          {(['round1', 'round2', 'final'] as const).map((r) => {
-            const labels: Record<string, string> = {
-              round1: 'Round 1',
-              round2: 'Round 2',
-              final: 'Final',
-            };
-            if (r === 'round2' && (!pack.round2 || pack.round2.length === 0)) return null;
+          {([...getAvailablePlayableRounds(pack), 'final'] as RoundType[]).map((r) => {
             const active = currentRound === r;
             return (
               <button
@@ -53,7 +48,7 @@ export const HostHeader: React.FC<HostHeaderProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setRound(r)}
-                className={`px-3.5 py-1 rounded-full text-xs font-bold transition-colors min-h-[28px] ${
+                className={`px-3 py-1 rounded-full text-xs font-bold transition-colors min-h-[28px] shrink-0 ${
                   active
                     ? r === 'final'
                       ? 'bg-daily-double text-black'
@@ -61,7 +56,7 @@ export const HostHeader: React.FC<HostHeaderProps> = ({
                     : 'text-slate-400 hover:text-white hover:bg-white/5'
                 }`}
               >
-                {labels[r]}
+                {getRoundShortLabel(r)}
               </button>
             );
           })}

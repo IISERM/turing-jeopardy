@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
 import { AnsweredTile } from './AnsweredTile';
+import { getRoundCategories } from '../../utils/rounds';
 
 /** Stagger variant for the board fill cascade (2.1) */
 const containerVariants = {
@@ -26,7 +27,7 @@ export const BoardGrid: React.FC = () => {
 
   const [flashingId, setFlashingId] = useState<string | null>(null);
 
-  const categories = currentRound === 'round2' ? pack.round2 || [] : pack.round1;
+  const categories = getRoundCategories(pack, currentRound);
   const colCount = Math.max(1, categories.length);
 
   const handleTileClick = (catId: string, clueId: string) => {

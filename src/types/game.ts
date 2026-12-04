@@ -1,4 +1,5 @@
-export type RoundType = 'round1' | 'round2' | 'final';
+export type PlayableRoundKey = 'round1' | 'round2' | 'round3' | 'round4' | 'round5';
+export type RoundType = PlayableRoundKey | 'final';
 
 export type CluePhase =
   | 'IDLE'             // On the main board
@@ -51,7 +52,10 @@ export interface QuestionPack {
   author: string;
   createdAt: string;
   round1: Category[];        // Up to 6 categories x 5 clues
-  round2?: Category[];       // Optional Double Jeopardy round
+  round2?: Category[];       // Optional Round 2
+  round3?: Category[];       // Optional Round 3
+  round4?: Category[];       // Optional Round 4
+  round5?: Category[];       // Optional Round 5
   finalJeopardy: FinalJeopardyClue;
 }
 

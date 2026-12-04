@@ -22,7 +22,7 @@ export const PackEditorHeader: React.FC<Props> = ({
 }) => {
   return (
     <div
-      className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
+      className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-white/10"
       style={{ background: 'var(--host-surface-1)' }}
     >
       {/* Title & Pack Name */}

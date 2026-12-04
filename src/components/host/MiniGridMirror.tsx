@@ -1,6 +1,7 @@
 import React from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { Sparkles, Eye, Check, Minus } from 'lucide-react';
+import { getRoundCategories } from '../../utils/rounds';
 
 export const MiniGridMirror: React.FC = () => {
   const {
@@ -8,7 +9,7 @@ export const MiniGridMirror: React.FC = () => {
     activeClue, teams, selectClue, revealNextCategory, revealAllCategories,
   } = useGameStore();
 
-  const categories = currentRound === 'round2' ? (pack.round2 || []) : pack.round1;
+  const categories = getRoundCategories(pack, currentRound);
   const colCount = Math.max(1, categories.length);
 
   if (currentRound === 'final') {
