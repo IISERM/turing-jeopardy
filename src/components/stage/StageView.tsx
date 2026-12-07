@@ -31,7 +31,7 @@ export const StageView: React.FC = () => {
     >
       {/* ── Main Stage Area: fills all remaining height after the dock ── */}
       <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
-        {currentRound === 'final' ? <FinalJeopardyStage /> : <BoardGrid />}
+        {currentRound === 'final' ? <FinalJeopardyStage /> : <BoardGrid key={currentRound} />}
       </main>
 
       {/* ── Active Clue / Daily Double Overlay Modal ── */}

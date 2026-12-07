@@ -89,6 +89,7 @@ export const BoardGrid: React.FC = () => {
 
       {/* ── Rows 2–6: Point Value Tiles (cascade stagger 2.1, layoutId 2.2) ── */}
       <motion.div
+        key={currentRound}
         className="contents"
         variants={containerVariants}
         initial="hidden"
@@ -124,8 +125,11 @@ export const BoardGrid: React.FC = () => {
                 whileTap={{ scale: 0.97 }}
                 onClick={() => handleTileClick(cat.id, clue.id)}
                 className="group relative flex flex-col items-center justify-center rounded-md cursor-pointer"
-                animate={isFlashing ? { background: '#FFFFFF' } : { background: 'var(--color-tile-active)' }}
-                style={{ border: isFlashing ? '2px solid #FFFFFF' : '1px solid var(--color-tile-border)' }}
+                style={{
+                  background: isFlashing ? '#FFFFFF' : 'var(--color-tile-active)',
+                  border: isFlashing ? '2px solid #FFFFFF' : '1px solid var(--color-tile-border)',
+                  transition: 'background-color 80ms, border-color 80ms',
+                }}
                 onMouseEnter={(e) => {
                   if (isFlashing) return;
                   (e.currentTarget as HTMLButtonElement).style.background = 'var(--color-tile-hover)';
