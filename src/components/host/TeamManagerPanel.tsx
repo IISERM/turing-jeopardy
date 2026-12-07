@@ -1,19 +1,9 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import type { ConnectedTeam } from '../../hooks/useBuzzer';
-import { Users, Plus, RotateCcw, Radio } from 'lucide-react';
+import { Users, Plus, RotateCcw, Radio, Search } from 'lucide-react';
 import { TeamCard } from './TeamCard';
-
-const NEON_COLORS = [
-  '#06b6d4', // Cyan
-  '#f59e0b', // Amber
-  '#10b981', // Emerald
-  '#ec4899', // Pink
-  '#8b5cf6', // Violet
-  '#f43f5e', // Rose
-  '#3b82f6', // Blue
-  '#84cc16', // Lime
-];
+import { MAX_TEAMS, TEAM_COLORS, getSortedTeamsWithRank } from '../../utils/teams';
 
 interface TeamManagerPanelProps {
   connectedTeams?: ConnectedTeam[];
@@ -21,24 +11,38 @@ interface TeamManagerPanelProps {
 
 export const TeamManagerPanel: React.FC<TeamManagerPanelProps> = ({ connectedTeams = [] }) => {
   const {
-    teams,
-    boardControlTeamId,
-    addTeam,
-    removeTeam,
-    updateTeam,
-    importBuzzerTeams,
-    adjustScore,
-    setBoardControl,
-    resetGame,
+    teams, boardControlTeamId,
+    addTeam, removeTeam, updateTeam, importBuzzerTeams, adjustScore, setBoardControl, resetGame,
   } = useGameStore();
 
   const [newTeamName, setNewTeamName] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [frozenIds, setFrozenIds] = useState<string[] | null>(null);
+
+  const rankedTeams = useMemo(() => getSortedTeamsWithRank(teams), [teams]);
+
+  const orderedTeams = useMemo(() => {
+    if (!frozenIds) return rankedTeams;
+    const rankMap = new Map(rankedTeams.map((entry) => [entry.team.id, entry]));
+    const kept = frozenIds
+      .map((id) => rankMap.get(id))
+      .filter((entry): entry is NonNullable<typeof entry> => !!entry);
+    const keptSet = new Set(kept.map((e) => e.team.id));
+    const added = rankedTeams.filter((e) => !keptSet.has(e.team.id));
+    return [...kept, ...added];
+  }, [rankedTeams, frozenIds]);
+
+  const visibleTeams = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return orderedTeams;
+    return orderedTeams.filter(({ team }) => team.name.toLowerCase().includes(q));
+  }, [orderedTeams, searchQuery]);
 
   const handleAddTeam = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTeamName.trim() || teams.length >= 8) return;
-    const nextColor = NEON_COLORS[teams.length % NEON_COLORS.length];
+    if (!newTeamName.trim() || teams.length >= MAX_TEAMS) return;
+    const nextColor = TEAM_COLORS[teams.length % TEAM_COLORS.length];
     addTeam(newTeamName.trim(), nextColor);
     setNewTeamName('');
   };
@@ -63,7 +67,7 @@ export const TeamManagerPanel: React.FC<TeamManagerPanelProps> = ({ connectedTea
             className="text-xs font-medium tabular-nums"
             style={{ color: 'var(--host-text-subtle)' }}
           >
-            ({teams.length}/8)
+            ({teams.length}/{MAX_TEAMS})
           </span>
         </div>
 
@@ -80,68 +84,80 @@ export const TeamManagerPanel: React.FC<TeamManagerPanelProps> = ({ connectedTea
             </button>
           )}
 
-          {/* Two-step Reset */}
           {!confirmReset ? (
-          <button
-            onClick={() => setConfirmReset(true)}
-            aria-label="Reset Board and Scores"
-            className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors duration-200 ease-in-out hover:bg-white/10"
-            style={{
-              background: 'var(--host-surface-3)',
-              color: 'rgba(255, 255, 255, 0.7)',
-            }}
-          >
-            <RotateCcw className="w-3 h-3" />
-            Reset Board &amp; Scores
-          </button>
-        ) : (
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs text-rose-300">Confirm reset?</span>
             <button
-              onClick={() => {
-                resetGame();
-                setConfirmReset(false);
-              }}
-              className="px-3 py-1 rounded-full text-white text-xs font-bold bg-rose-600/80 hover:bg-rose-600 transition-colors duration-200"
-            >
-              Yes
-            </button>
-            <button
-              onClick={() => setConfirmReset(false)}
-              className="px-3 py-1 rounded-full text-xs transition-colors duration-200"
+              onClick={() => setConfirmReset(true)}
+              aria-label="Reset Board and Scores"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors duration-200 ease-in-out hover:bg-white/10"
               style={{ background: 'var(--host-surface-3)', color: 'rgba(255, 255, 255, 0.7)' }}
             >
-              Cancel
+              <RotateCcw className="w-3 h-3" />
+              Reset Board &amp; Scores
             </button>
-          </div>
-        )}
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-rose-300">Confirm reset?</span>
+              <button
+                onClick={() => {
+                  resetGame();
+                  setConfirmReset(false);
+                }}
+                className="px-3 py-1 rounded-full text-white text-xs font-bold bg-rose-600/80 hover:bg-rose-600 transition-colors duration-200"
+              >
+                Yes
+              </button>
+              <button
+                onClick={() => setConfirmReset(false)}
+                className="px-3 py-1 rounded-full text-xs transition-colors duration-200"
+                style={{ background: 'var(--host-surface-3)', color: 'rgba(255, 255, 255, 0.7)' }}
+              >
+                Cancel
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* ── Team Cards (fluid scrollable list) ── */}
+      {/* ── Quick Filter when > 8 teams ── */}
+      {teams.length > 8 && (
+        <div className="relative shrink-0">
+          <Search className="w-3.5 h-3.5 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filter teams..."
+            aria-label="Filter teams"
+            className="w-full pl-9 pr-4 py-1.5 rounded-full text-xs text-slate-200 placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-turing-hotpink/60"
+            style={{ background: 'var(--host-surface-2)' }}
+          />
+        </div>
+      )}
+
+      {/* ── Team Cards (sorted by points, scrollable) ── */}
       <div
         className="flex flex-col gap-2.5 flex-1 min-h-0 overflow-y-auto pr-1"
-        style={{
-          scrollbarWidth: 'thin',
-          borderRadius: 'var(--radius-card-inner)',
-        }}
+        style={{ scrollbarWidth: 'thin', borderRadius: 'var(--radius-card-inner)' }}
       >
-        {teams.map((team) => (
+        {visibleTeams.map(({ team, rank }) => (
           <TeamCard
             key={team.id}
             team={team}
+            rank={rank}
             hasControl={team.id === boardControlTeamId}
             canRemove={teams.length > 2}
             onUpdate={(updates) => updateTeam(team.id, updates)}
             onAdjustScore={(delta) => adjustScore(team.id, delta)}
             onSetControl={() => setBoardControl(team.id)}
             onRemove={() => removeTeam(team.id)}
+            onInputFocus={() => setFrozenIds((prev) => prev ?? rankedTeams.map((r) => r.team.id))}
+            onInputBlur={() => setFrozenIds(null)}
           />
         ))}
       </div>
 
       {/* ── Add Team Form (anchored to bottom) ── */}
-      {teams.length < 8 && (
+      {teams.length < MAX_TEAMS && (
         <form onSubmit={handleAddTeam} className="flex items-center gap-2 pt-1 shrink-0">
           <input
             type="text"

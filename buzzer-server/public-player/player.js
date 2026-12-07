@@ -20,6 +20,8 @@
     let socket;
     let teamName = '';
     let hasBuzzed = false;
+    let cachedTeams = [];
+    let cachedJoinLocked = false;
 
     function getOrCreateClientToken() {
         const key = 'zenith-client-token';
@@ -44,6 +46,7 @@
     const $teamInput = document.getElementById('team-name-input');
     const $joinLockedBanner = document.getElementById('join-locked-banner');
     const $teamPicker = document.getElementById('team-picker');
+    const $teamPickerFilter = document.getElementById('team-picker-filter');
     const $teamPickerList = document.getElementById('team-picker-list');
     const $btnJoin = document.getElementById('btn-join');
     const $joinError = document.getElementById('join-error');
@@ -146,26 +149,38 @@
     }
 
     function renderTeamPicker(teams, joinLocked) {
+        cachedTeams = Array.isArray(teams) ? teams : [];
+        cachedJoinLocked = !!joinLocked;
+
         if ($joinLockedBanner) {
-            $joinLockedBanner.classList.toggle('hidden', !joinLocked);
+            $joinLockedBanner.classList.toggle('hidden', !cachedJoinLocked);
         }
         if ($teamInput) {
-            $teamInput.disabled = !!joinLocked;
+            $teamInput.disabled = cachedJoinLocked;
         }
         if ($btnJoin && !teamName) {
-            $btnJoin.disabled = !!joinLocked;
-            $btnJoin.textContent = joinLocked ? 'Joining Locked' : 'Join Game';
+            $btnJoin.disabled = cachedJoinLocked;
+            $btnJoin.textContent = cachedJoinLocked ? 'Joining Locked' : 'Join Game';
         }
         if (!$teamPicker || !$teamPickerList) return;
-        if (!Array.isArray(teams) || teams.length === 0) {
+        if (cachedTeams.length === 0) {
             $teamPicker.classList.add('hidden');
+            if ($teamPickerFilter) $teamPickerFilter.classList.add('hidden');
             $teamPickerList.innerHTML = '';
             return;
         }
 
+        if ($teamPickerFilter) {
+            $teamPickerFilter.classList.toggle('hidden', cachedTeams.length <= 8);
+        }
+        const filterText = $teamPickerFilter ? $teamPickerFilter.value.trim().toLowerCase() : '';
+        const visibleTeams = filterText
+            ? cachedTeams.filter((t) => String(t.name || '').toLowerCase().includes(filterText))
+            : cachedTeams;
+
         $teamPicker.classList.remove('hidden');
         $teamPickerList.innerHTML = '';
-        teams.forEach((t) => {
+        visibleTeams.forEach((t) => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'w-full bg-bg-primary border border-border rounded-xl px-4 py-3 text-left text-text-primary font-semibold transition-all active:scale-95';
@@ -184,7 +199,7 @@
             const statusSpan = document.createElement('span');
             statusSpan.className = 'text-xs';
             statusSpan.style.opacity = t.taken ? '0.75' : '0.85';
-            statusSpan.textContent = t.taken ? 'In Use' : joinLocked ? 'Locked' : 'Tap to Join';
+            statusSpan.textContent = t.taken ? 'In Use' : cachedJoinLocked ? 'Locked' : 'Tap to Join';
             btn.appendChild(statusSpan);
 
             btn.addEventListener('click', () => joinWithTeamName(t.name));
@@ -307,6 +322,9 @@
 
     // ── Event Listeners ──
     $btnJoin.addEventListener('click', doJoin);
+    if ($teamPickerFilter) {
+        $teamPickerFilter.addEventListener('input', () => renderTeamPicker(cachedTeams, cachedJoinLocked));
+    }
     $teamInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') doJoin();
     });

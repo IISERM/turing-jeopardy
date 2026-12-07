@@ -19,7 +19,10 @@ export const HostBuzzerAliasRow: React.FC<HostBuzzerAliasRowProps> = ({
   if (unmatched.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 pt-2 text-[11px]">
+    <div
+      className="flex flex-wrap items-center gap-2 pt-2 text-[11px] max-h-24 overflow-y-auto pr-1"
+      style={{ scrollbarWidth: 'thin' }}
+    >
       <span className="font-bold uppercase tracking-wider text-amber-300">
         Unmatched Players:
       </span>

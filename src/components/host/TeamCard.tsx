@@ -4,22 +4,28 @@ import { Crown, Trash2 } from 'lucide-react';
 
 interface TeamCardProps {
   team: Team;
+  rank: number;
   hasControl: boolean;
   canRemove: boolean;
   onUpdate: (updates: Partial<Team>) => void;
   onAdjustScore: (delta: number) => void;
   onSetControl: () => void;
   onRemove: () => void;
+  onInputFocus?: () => void;
+  onInputBlur?: () => void;
 }
 
 export const TeamCard: React.FC<TeamCardProps> = ({
   team,
+  rank,
   hasControl,
   canRemove,
   onUpdate,
   onAdjustScore,
   onSetControl,
   onRemove,
+  onInputFocus,
+  onInputBlur,
 }) => {
   return (
     <div
@@ -35,8 +41,16 @@ export const TeamCard: React.FC<TeamCardProps> = ({
         <div className="h-0.5 w-full" style={{ background: 'var(--color-gold)' }} />
       )}
 
-      {/* ── Line 1: Color dot + Full editable team name + Score + Crown + Delete ── */}
+      {/* ── Line 1: Rank + Color dot + Full editable team name + Score + Crown + Delete ── */}
       <div className="flex items-center gap-2 px-3 pt-2.5 pb-1.5 min-w-0">
+        <span
+          className="text-[11px] font-black tabular-nums shrink-0 w-6 text-center"
+          style={{ color: rank <= 8 ? 'var(--color-gold)' : 'rgba(255, 255, 255, 0.4)' }}
+          title={rank <= 8 ? `Rank #${rank} (Shown on Stage)` : `Rank #${rank} (Off-stage)`}
+        >
+          #{rank}
+        </span>
+
         <input
           type="color"
           value={team.color}
@@ -50,6 +64,8 @@ export const TeamCard: React.FC<TeamCardProps> = ({
           type="text"
           value={team.name}
           onChange={(e) => onUpdate({ name: e.target.value })}
+          onFocus={onInputFocus}
+          onBlur={onInputBlur}
           aria-label={`Edit name for ${team.name}`}
           className="flex-1 min-w-0 bg-transparent text-sm font-bold rounded-full px-3 py-1 focus:bg-white/5 focus:ring-1 focus:ring-turing-hotpink/50 focus:outline-none"
           style={{ color: team.color }}
@@ -109,6 +125,8 @@ export const TeamCard: React.FC<TeamCardProps> = ({
           value={team.score}
           aria-label={`Score for ${team.name}`}
           onChange={(e) => onUpdate({ score: Number(e.target.value) || 0 })}
+          onFocus={onInputFocus}
+          onBlur={onInputBlur}
           className="flex-1 min-w-0 px-3.5 py-1.5 rounded-full text-center text-sm font-black tabular-nums focus:outline-none focus:ring-2 focus:ring-turing-hotpink/60 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           style={{
             background: 'var(--host-surface-3)',

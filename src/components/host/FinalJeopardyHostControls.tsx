@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { Trophy } from 'lucide-react';
+import { Search, Trophy } from 'lucide-react';
+import { getSortedTeamsWithRank } from '../../utils/teams';
 
 export const FinalJeopardyHostControls: React.FC = () => {
   const {
@@ -12,7 +13,14 @@ export const FinalJeopardyHostControls: React.FC = () => {
     adjustScore,
   } = useGameStore();
 
+  const [filterQuery, setFilterQuery] = useState('');
   const fj = pack.finalJeopardy;
+
+  const visibleTeams = useMemo(() => {
+    const ranked = getSortedTeamsWithRank(teams);
+    const q = filterQuery.trim().toLowerCase();
+    return q ? ranked.filter(({ team }) => team.name.toLowerCase().includes(q)) : ranked;
+  }, [teams, filterQuery]);
 
   return (
     <div
@@ -100,8 +108,28 @@ export const FinalJeopardyHostControls: React.FC = () => {
       </div>
 
       {/* ── Teams Final Wager & Adjudication Cards ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-        {teams.map((t) => {
+      {teams.length > 8 && (
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={filterQuery}
+            onChange={(e) => setFilterQuery(e.target.value)}
+            placeholder="Filter teams for Final Jeopardy wagers..."
+            aria-label="Filter Final Jeopardy teams"
+            className="w-full pl-8 pr-3 py-1.5 rounded-full text-xs text-slate-200 placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-turing-hotpink/60"
+            style={{ background: 'var(--host-surface-2)' }}
+          />
+        </div>
+      )}
+
+      <div
+        className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 ${
+          teams.length > 8 ? 'max-h-64 overflow-y-auto pr-1' : ''
+        }`}
+        style={{ scrollbarWidth: 'thin' }}
+      >
+        {visibleTeams.map(({ team: t, rank }) => {
           const wager = t.finalWager ?? 0;
           return (
             <div
@@ -117,7 +145,7 @@ export const FinalJeopardyHostControls: React.FC = () => {
                   className="font-bold text-xs truncate"
                   style={{ color: t.color }}
                 >
-                  {t.name}
+                  #{rank} {t.name}
                 </span>
                 <span
                   className="text-xs font-semibold tabular-nums"

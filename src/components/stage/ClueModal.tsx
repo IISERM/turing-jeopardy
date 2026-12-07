@@ -4,6 +4,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { Sparkles, Volume2, Timer, CheckCircle2 } from 'lucide-react';
 import { DailyDoubleBanner } from './DailyDoubleBanner';
 import { StageBuzzerBanner } from './StageBuzzerBanner';
+import { getSortedTeamsWithRank } from '../../utils/teams';
 import type { BuzzEntry, BuzzerRoundState } from '../../hooks/useBuzzer';
 
 interface ClueModalProps {
@@ -26,7 +27,10 @@ export const ClueModal: React.FC<ClueModalProps> = ({
   } = activeClue;
 
   const controlTeam  = teams.find((t) => t.id === boardControlTeamId);
-  const winningTeam  = teams.find((t) => t.id === answeringTeamId);
+  const winningEntry = answeringTeamId
+    ? getSortedTeamsWithRank(teams).find((r) => r.team.id === answeringTeamId)
+    : undefined;
+  const winningTeam  = winningEntry?.team;
   const displayPoints = wager !== null ? wager : clue.points;
   const timerPct     = timerMax > 0 ? (timerSeconds / timerMax) * 100 : 0;
   const timerBarColor =
@@ -163,13 +167,16 @@ export const ClueModal: React.FC<ClueModalProps> = ({
                   {clue.answerText}
                 </p>
               </div>
-              {winningTeam && (
+              {winningTeam && winningEntry && (
                 <div
                   className="flex items-center gap-2 px-4 py-2 rounded-lg font-black text-sm shrink-0"
                   style={{ backgroundColor: winningTeam.color, color: '#000', fontFamily: 'var(--font-display)' }}
                 >
                   <CheckCircle2 className="w-5 h-5" />
                   <span>{`+${displayPoints}  ${winningTeam.name}`}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-black/20 text-xs tabular-nums">
+                    {`#${winningEntry.rank} · ${winningTeam.score.toLocaleString()}`}
+                  </span>
                 </div>
               )}
             </motion.div>

@@ -13,6 +13,7 @@ import {
 import { SAMPLE_PACK } from '../data/samplePack';
 import { soundManager } from '../utils/SoundManager';
 import { getRoundBadge, getRoundCategories, getRoundHistoryLabel } from '../utils/rounds';
+import { MAX_TEAMS, TEAM_COLORS } from '../utils/teams';
 
 const CHANNEL_NAME = 'turing_jeopardy_sync';
 const channel = typeof window !== 'undefined' ? new BroadcastChannel(CHANNEL_NAME) : null;
@@ -325,8 +326,11 @@ export const useGameStore = create<GameState & GameActions>()(
 
         addTeam: (name, color) => {
           const { teams } = get();
-          if (teams.length >= 8) return;
-          broadcastState({ teams: [...teams, { id: `t-${Date.now()}`, name, color, score: 0 }] });
+          if (teams.length >= MAX_TEAMS) return;
+          const uniqueSuffix = Math.random().toString(36).slice(2, 6);
+          broadcastState({
+            teams: [...teams, { id: `t-${Date.now()}-${uniqueSuffix}`, name, color, score: 0 }],
+          });
         },
 
         removeTeam: (id) => {
@@ -342,9 +346,8 @@ export const useGameStore = create<GameState & GameActions>()(
 
         importBuzzerTeams: (connectedTeams) => {
           if (!connectedTeams || connectedTeams.length < 2) return;
-          const palette = ['#06b6d4', '#f59e0b', '#10b981', '#ec4899', '#8b5cf6', '#f43f5e', '#3b82f6', '#84cc16'];
           const { teams, boardControlTeamId } = get();
-          const nextTeams: Team[] = connectedTeams.slice(0, 8).map((ct, idx) => {
+          const nextTeams: Team[] = connectedTeams.slice(0, MAX_TEAMS).map((ct, idx) => {
             const existing = teams.find(
               (t) => t.name.trim().toLowerCase() === ct.teamName.trim().toLowerCase()
             );
@@ -352,7 +355,7 @@ export const useGameStore = create<GameState & GameActions>()(
             return {
               id: `t-bz-${idx + 1}-${Date.now().toString(36)}`,
               name: ct.teamName.trim(),
-              color: palette[idx % palette.length],
+              color: TEAM_COLORS[idx % TEAM_COLORS.length],
               score: 0,
             };
           });

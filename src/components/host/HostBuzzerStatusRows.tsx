@@ -64,7 +64,10 @@ export const HostBuzzerStatusRows: React.FC<HostBuzzerStatusRowsProps> = ({
       )}
 
       {lockedOutTeams.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-2 text-[11px]">
+        <div
+          className="flex flex-wrap items-center gap-1.5 pt-2 text-[11px] max-h-20 overflow-y-auto pr-1"
+          style={{ scrollbarWidth: 'thin' }}
+        >
           <span className="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-deduct">
             <Lock className="w-3 h-3" />
             Locked Out:
@@ -81,7 +84,10 @@ export const HostBuzzerStatusRows: React.FC<HostBuzzerStatusRowsProps> = ({
       )}
 
       {showPlayers && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-2 text-[11px]">
+        <div
+          className="flex flex-wrap items-center gap-1.5 pt-2 text-[11px] max-h-24 overflow-y-auto pr-1"
+          style={{ scrollbarWidth: 'thin' }}
+        >
           <span className="font-bold uppercase tracking-wider text-slate-400">Devices:</span>
           {registeredPlayers.map((p) => (
             <span

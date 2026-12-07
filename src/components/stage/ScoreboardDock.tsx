@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
-import { Team } from '../../types/game';
 import { AnimatedScore } from './AnimatedScore';
+import { STAGE_PODIUM_LIMIT, getSortedTeamsWithRank } from '../../utils/teams';
 
 /** Wrong-answer horizontal shake keyframes (2.4) */
 const shakeVariants = {
@@ -28,6 +28,10 @@ const DELTA_WINDOW = 4500;   // ms to show floating delta
 export const ScoreboardDock: React.FC = () => {
   const teams = useGameStore((state) => state.teams);
   const boardControlTeamId = useGameStore((state) => state.boardControlTeamId);
+  const topTeams = useMemo(
+    () => getSortedTeamsWithRank(teams).slice(0, STAGE_PODIUM_LIMIT),
+    [teams]
+  );
 
   return (
     <footer
@@ -38,7 +42,7 @@ export const ScoreboardDock: React.FC = () => {
         fontFamily: 'var(--font-display)',
       }}
     >
-      {teams.map((team: Team) => {
+      {topTeams.map(({ team, rank }) => {
         const hasControl = team.id === boardControlTeamId;
         const now = Date.now();
 
@@ -124,12 +128,20 @@ export const ScoreboardDock: React.FC = () => {
 
             {/* ── Podium Content ── */}
             <div className="flex flex-col justify-center px-3 min-w-0 flex-1">
-              <span
-                className="text-xs font-bold uppercase tracking-wider truncate"
-                style={{ color: '#CBD5E1' }}
-              >
-                {team.name}
-              </span>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span
+                  className="text-[10px] font-black tabular-nums shrink-0 opacity-65"
+                  style={{ color: team.color }}
+                >
+                  #{rank}
+                </span>
+                <span
+                  className="text-xs font-bold uppercase tracking-wider truncate"
+                  style={{ color: '#CBD5E1' }}
+                >
+                  {team.name}
+                </span>
+              </div>
 
               {/* Animated rolling score + floating delta */}
               <div className="relative flex items-baseline gap-2 mt-0.5">
