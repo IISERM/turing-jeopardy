@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
 import { Search, Trophy } from 'lucide-react';
 import { getSortedTeamsWithRank } from '../../utils/teams';
+import { FinalJeopardyTeamCard } from './FinalJeopardyTeamCard';
 
 export const FinalJeopardyHostControls: React.FC = () => {
   const {
@@ -123,75 +125,23 @@ export const FinalJeopardyHostControls: React.FC = () => {
         </div>
       )}
 
-      <div
+      <motion.div
+        layoutScroll
         className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 ${
           teams.length > 8 ? 'max-h-64 overflow-y-auto pr-1' : ''
         }`}
         style={{ scrollbarWidth: 'thin' }}
       >
-        {visibleTeams.map(({ team: t, rank }) => {
-          const wager = t.finalWager ?? 0;
-          return (
-            <div
-              key={t.id}
-              className="p-2.5 flex flex-col gap-2 transition-colors duration-200"
-              style={{
-                background: 'var(--host-surface-2)',
-                borderRadius: 'var(--radius-card-inner)',
-              }}
-            >
-              <div className="flex items-center justify-between gap-1">
-                <span
-                  className="font-bold text-xs truncate"
-                  style={{ color: t.color }}
-                >
-                  #{rank} {t.name}
-                </span>
-                <span
-                  className="text-xs font-semibold tabular-nums"
-                  style={{ color: 'rgba(255, 255, 255, 0.5)' }}
-                >
-                  {t.score.toLocaleString()} pts
-                </span>
-              </div>
-
-              {/* Uniform-sized Wager Input and Square Award/Deduct Buttons */}
-              <div className="flex items-center gap-1.5 pt-0.5">
-                <input
-                  type="number"
-                  min={0}
-                  value={wager}
-                  aria-label={`Final wager for ${t.name}`}
-                  onChange={(e) =>
-                    updateTeam(t.id, { finalWager: Math.max(0, Number(e.target.value)) })
-                  }
-                  placeholder="Wager"
-                  className="flex-1 min-w-0 px-3.5 py-1.5 rounded-full text-xs tabular-nums font-bold text-gold focus:outline-none focus:ring-2 focus:ring-turing-hotpink/60 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                  style={{ background: 'var(--host-surface-3)' }}
-                />
-                <button
-                  type="button"
-                  onClick={() => adjustScore(t.id, wager)}
-                  aria-label={`Award final wager of ${wager} to ${t.name}`}
-                  className="w-8 h-8 shrink-0 flex items-center justify-center rounded-full text-sm font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-award transition-colors duration-200 ease-in-out"
-                  title="Award Final Wager (+)"
-                >
-                  +
-                </button>
-                <button
-                  type="button"
-                  onClick={() => adjustScore(t.id, -wager)}
-                  aria-label={`Deduct final wager of ${wager} from ${t.name}`}
-                  className="w-8 h-8 shrink-0 flex items-center justify-center rounded-full text-sm font-bold bg-rose-500/15 hover:bg-rose-500/25 text-deduct transition-colors duration-200 ease-in-out"
-                  title="Deduct Final Wager (-)"
-                >
-                  −
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+        {visibleTeams.map(({ team, rank }) => (
+          <FinalJeopardyTeamCard
+            key={team.id}
+            team={team}
+            rank={rank}
+            onUpdateWager={(wager) => updateTeam(team.id, { finalWager: wager })}
+            onAdjustScore={(delta) => adjustScore(team.id, delta)}
+          />
+        ))}
+      </motion.div>
     </div>
   );
 };

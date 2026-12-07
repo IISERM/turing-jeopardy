@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
 import type { ConnectedTeam } from '../../hooks/useBuzzer';
 import { Users, Plus, RotateCcw, Radio, Search } from 'lucide-react';
@@ -135,7 +136,8 @@ export const TeamManagerPanel: React.FC<TeamManagerPanelProps> = ({ connectedTea
       )}
 
       {/* ── Team Cards (sorted by points, scrollable) ── */}
-      <div
+      <motion.div
+        layoutScroll
         className="flex flex-col gap-2.5 flex-1 min-h-0 overflow-y-auto pr-1"
         style={{ scrollbarWidth: 'thin', borderRadius: 'var(--radius-card-inner)' }}
       >
@@ -154,7 +156,7 @@ export const TeamManagerPanel: React.FC<TeamManagerPanelProps> = ({ connectedTea
             onInputBlur={() => setFrozenIds(null)}
           />
         ))}
-      </div>
+      </motion.div>
 
       {/* ── Add Team Form (anchored to bottom) ── */}
       {teams.length < MAX_TEAMS && (

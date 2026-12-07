@@ -1,7 +1,11 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
-import { Check, Lock, Search, X, Zap } from 'lucide-react';
+import { Check, Search, X, Zap } from 'lucide-react';
 import { getSortedTeamsWithRank } from '../../utils/teams';
+import { useScoreFeedback } from '../../hooks/useScoreFeedback';
+import { ClueTeamAwardCard } from './ClueTeamAwardCard';
+import { ScoreDeltaPill, ScoreFlashOverlay } from './ScoreFeedbackEffects';
 
 interface ClueTeamAwardGridProps {
   effectivePoints: number;
@@ -19,6 +23,10 @@ export const ClueTeamAwardGrid: React.FC<ClueTeamAwardGridProps> = ({
 
   const buzzedTeam = buzzedTeamId ? teams.find((t) => t.id === buzzedTeamId) : undefined;
   const buzzedAlreadyDeducted = buzzedTeam ? deductedTeamIds.includes(buzzedTeam.id) : false;
+  const buzzFeedback = useScoreFeedback(
+    buzzedTeam?.lastDelta,
+    buzzedTeam?.lastDeltaTimestamp
+  );
 
   const orderedTeams = useMemo(() => {
     const deductedSet = new Set(deductedTeamIds);
@@ -45,13 +53,18 @@ export const ClueTeamAwardGrid: React.FC<ClueTeamAwardGridProps> = ({
       {/* ── Pinned 1-Click Adjudicate Bar for Active Buzzed Team ── */}
       {buzzedTeam && (
         <div
-          className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+          className="relative overflow-hidden flex flex-wrap items-center justify-between gap-2 px-3 py-2"
           style={{
             borderRadius: 'var(--radius-card-inner)',
             background: 'rgba(255,208,38,0.14)',
             boxShadow: 'inset 0 0 0 1.5px var(--color-gold)',
           }}
         >
+          <ScoreFlashOverlay
+            isFlashing={buzzFeedback.isFlashing}
+            isPositive={(buzzFeedback.activeDelta ?? 0) > 0}
+            feedbackKey={buzzFeedback.feedbackKey}
+          />
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-gold text-black shrink-0">
               <Zap className="w-3 h-3 fill-current" /> BUZZED
@@ -62,25 +75,32 @@ export const ClueTeamAwardGrid: React.FC<ClueTeamAwardGridProps> = ({
             <span className="text-xs font-semibold tabular-nums text-white/60 shrink-0">
               ({buzzedTeam.score.toLocaleString()} pts)
             </span>
+            <ScoreDeltaPill
+              delta={buzzFeedback.activeDelta}
+              feedbackKey={buzzFeedback.feedbackKey}
+              size="sm"
+            />
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.93 }}
               onClick={() => adjudicateClue(buzzedTeam.id, true)}
               aria-label={`Award ${effectivePoints} points to buzzed team ${buzzedTeam.name}`}
               className="flex items-center gap-1 py-1.5 px-3.5 rounded-full font-bold text-xs bg-emerald-500/20 hover:bg-emerald-500/35 text-award transition-colors"
             >
               <Check className="w-3.5 h-3.5" /> +{effectivePoints}
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.93 }}
               onClick={() => adjudicateClue(buzzedTeam.id, false)}
               disabled={buzzedAlreadyDeducted}
               aria-label={`Deduct ${effectivePoints} points from buzzed team ${buzzedTeam.name}`}
               className="flex items-center gap-1 py-1.5 px-3.5 rounded-full font-bold text-xs bg-rose-500/20 hover:bg-rose-500/35 text-deduct disabled:opacity-30 transition-colors"
             >
               <X className="w-3.5 h-3.5" /> −{effectivePoints}
-            </button>
+            </motion.button>
           </div>
         </div>
       )}
@@ -101,78 +121,25 @@ export const ClueTeamAwardGrid: React.FC<ClueTeamAwardGridProps> = ({
         </div>
       )}
 
-      <div
+      <motion.div
+        layoutScroll
         className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 ${
           teams.length > 8 ? 'max-h-60 overflow-y-auto pr-1' : ''
         }`}
         style={{ scrollbarWidth: 'thin' }}
       >
-        {orderedTeams.map((team) => {
-          const alreadyDeducted = deductedTeamIds.includes(team.id);
-          const isBuzzed = team.id === buzzedTeamId;
-          return (
-            <div
-              key={team.id}
-              className="flex flex-col justify-between p-2.5 gap-2"
-              style={{
-                borderRadius: 'var(--radius-card-inner)',
-                background: isBuzzed
-                  ? 'rgba(255,208,38,0.12)'
-                  : alreadyDeducted
-                    ? 'rgba(244,63,94,0.1)'
-                    : 'var(--host-surface-2)',
-                boxShadow: isBuzzed
-                  ? 'inset 0 0 0 1.5px var(--color-gold)'
-                  : team.id === boardControlTeamId && !alreadyDeducted
-                    ? `inset 0 0 0 1px ${team.color}55`
-                    : 'none',
-              }}
-            >
-              <div className="flex items-center justify-between gap-1">
-                <span
-                  className={`font-bold text-xs truncate ${alreadyDeducted && !isBuzzed ? 'opacity-60' : ''}`}
-                  style={{ color: team.color }}
-                >
-                  {team.name}
-                </span>
-                {isBuzzed ? (
-                  <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-gold text-black shrink-0">
-                    BUZZED
-                  </span>
-                ) : alreadyDeducted ? (
-                  <span className="inline-flex items-center gap-0.5 text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-500/15 text-deduct shrink-0">
-                    <Lock className="w-2.5 h-2.5" /> LOCKED
-                  </span>
-                ) : (
-                  <span className="text-xs font-bold tabular-nums text-white/55">
-                    {team.score}
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => adjudicateClue(team.id, true)}
-                  aria-label={`Award ${effectivePoints} points to ${team.name}`}
-                  className="flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-full font-bold text-xs bg-emerald-500/15 hover:bg-emerald-500/25 text-award transition-colors duration-200 ease-in-out min-h-[32px]"
-                >
-                  <Check className="w-3 h-3" /> +{effectivePoints}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => adjudicateClue(team.id, false)}
-                  disabled={alreadyDeducted}
-                  aria-label={`Deduct ${effectivePoints} points from ${team.name}`}
-                  className="flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-full font-bold text-xs bg-rose-500/15 hover:bg-rose-500/25 text-deduct disabled:opacity-30 transition-colors duration-200 ease-in-out min-h-[32px]"
-                >
-                  <X className="w-3 h-3" /> −{effectivePoints}
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+        {orderedTeams.map((team) => (
+          <ClueTeamAwardCard
+            key={team.id}
+            team={team}
+            effectivePoints={effectivePoints}
+            isBuzzed={team.id === buzzedTeamId}
+            alreadyDeducted={deductedTeamIds.includes(team.id)}
+            hasControl={team.id === boardControlTeamId}
+            onAdjudicate={(isCorrect) => adjudicateClue(team.id, isCorrect)}
+          />
+        ))}
+      </motion.div>
     </div>
   );
 };
