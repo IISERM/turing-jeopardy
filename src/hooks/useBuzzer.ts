@@ -46,6 +46,7 @@ export interface UseBuzzerResult {
   isConnected: boolean;
   connectionError: string | null;
   serverOrigin: string;
+  playerJoinUrl: string | null;
   setServerOrigin: (originOrPort: string) => void;
   roundState: BuzzerRoundState;
   joinLocked: boolean;
@@ -149,6 +150,7 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
   const [serverOrigin, setServerOriginState] = useState<string>(() => getInitialOrigin(explicitAdminUrl));
   const [isConnected, setIsConnected] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [playerJoinUrl, setPlayerJoinUrl] = useState<string | null>(null);
   const [roundState, setRoundState] = useState<BuzzerRoundState>(EVENTS.ROUND_IDLE);
   const [joinLocked, setJoinLockedState] = useState(false);
   const [buzzQueue, setBuzzQueue] = useState<BuzzEntry[]>([]);
@@ -202,10 +204,20 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
       setIsConnected(true);
       setConnectionError(null);
     });
-    socket.on('disconnect', () => setIsConnected(false));
+    socket.on('disconnect', () => {
+      setIsConnected(false);
+      setPlayerJoinUrl(null);
+    });
     socket.on('connect_error', (err: Error) => {
       setIsConnected(false);
+      setPlayerJoinUrl(null);
       setConnectionError(`${adminUrl}: ${err.message}`);
+    });
+
+    socket.on(EVENTS.SERVER_INFO ?? 'server:info', (info: { playerUrl?: string }) => {
+      if (info?.playerUrl) {
+        setPlayerJoinUrl(info.playerUrl);
+      }
     });
 
     socket.on(EVENTS.SERVER_ROUND_STATE, (data: RoundStatePayload) => {
@@ -361,6 +373,7 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
     isConnected,
     connectionError,
     serverOrigin,
+    playerJoinUrl,
     setServerOrigin,
     roundState,
     joinLocked,

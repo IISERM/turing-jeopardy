@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Lock, Radio, RotateCcw, Unlock, Users, Zap } from 'lucide-react';
+import { Lock, Users, Zap } from 'lucide-react';
 import { useGameStore } from '../../store/useGameStore';
 import type { UseBuzzerResult } from '../../hooks/useBuzzer';
 import { HostBuzzerAliasRow } from './HostBuzzerAliasRow';
+import { HostBuzzerControls } from './HostBuzzerControls';
 import { HostBuzzerServerForm } from './HostBuzzerServerForm';
 import { HostBuzzerStatusRows } from './HostBuzzerStatusRows';
 
@@ -13,8 +14,10 @@ interface HostBuzzerBarProps {
 export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
   const boardTeams = useGameStore((s) => s.teams);
   const activeClue = useGameStore((s) => s.activeClue);
+  const qrJoinUrl = useGameStore((s) => s.qrJoinUrl);
+  const setQrJoinUrl = useGameStore((s) => s.setQrJoinUrl);
   const {
-    isConnected, connectionError, serverOrigin, setServerOrigin,
+    isConnected, connectionError, serverOrigin, playerJoinUrl, setServerOrigin,
     roundState, joinLocked, buzzedTeam, buzzQueue,
     connectedTeams, registeredPlayers, pendingNameChanges,
     openBuzzer, resetBuzzer, setJoinLocked, removePlayer,
@@ -128,41 +131,17 @@ export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
           )}
         </div>
 
-        {/* Right: Lock Joins + Manual Arm / Reset Controls */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setJoinLocked(!joinLocked)}
-            disabled={!isConnected}
-            title={joinLocked ? 'Unlock new team joins' : 'Lock joins so no new teams can enter'}
-            className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-colors disabled:opacity-35 ${
-              joinLocked
-                ? 'bg-amber-500/20 text-daily-double'
-                : 'bg-neutral-btn hover:bg-neutral-btn-hover text-slate-300'
-            }`}
-          >
-            {joinLocked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-            {joinLocked ? 'Locked' : 'Lock Joins'}
-          </button>
-          <button
-            type="button"
-            onClick={openBuzzer}
-            disabled={!isConnected || roundState === 'OPEN'}
-            title="Arm / Open Buzzer (Hotkey B)"
-            className="flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold transition-colors disabled:opacity-35 bg-emerald-500/15 hover:bg-emerald-500/25 text-award"
-          >
-            <Radio className="w-3 h-3" /> Arm
-          </button>
-          <button
-            type="button"
-            onClick={resetBuzzer}
-            disabled={!isConnected}
-            title="Reset Buzzer Queue (Hotkey R)"
-            className="flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-colors disabled:opacity-35 bg-neutral-btn hover:bg-neutral-btn-hover text-slate-200"
-          >
-            <RotateCcw className="w-3 h-3" /> Reset
-          </button>
-        </div>
+        {/* Right: Show QR + Lock Joins + Manual Arm / Reset Controls */}
+        <HostBuzzerControls
+          isConnected={isConnected}
+          joinLocked={joinLocked}
+          roundState={roundState}
+          isQrVisible={!!qrJoinUrl}
+          onToggleQr={() => setQrJoinUrl(qrJoinUrl ? null : (playerJoinUrl ?? serverOrigin))}
+          onToggleJoinLock={() => setJoinLocked(!joinLocked)}
+          onOpenBuzzer={openBuzzer}
+          onResetBuzzer={resetBuzzer}
+        />
       </div>
 
       {/* Inline Server URL / Error Info */}

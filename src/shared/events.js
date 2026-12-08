@@ -34,6 +34,7 @@ module.exports = {
   SERVER_ROUND_STATE: 'server:roundState',
   SERVER_PLAYER_LIST: 'server:playerList',
   SERVER_NAME_CHANGE_REQUEST: 'server:nameChangeRequest',
+  SERVER_INFO: 'server:info',
 
   // Server → Player
   SERVER_JOIN_RESULT: 'server:joinResult',

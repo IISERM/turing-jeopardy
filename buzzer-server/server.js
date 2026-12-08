@@ -69,11 +69,22 @@ function createServer() {
     const pendingNameChanges = new Map(); // requestId → { socketId, oldName, newName }
     const lastRenameAt = new Map();       // socketId → timestamp ms
 
+    const getServerInfo = () => {
+        const addr = server.address();
+        const port = addr && typeof addr === 'object' ? addr.port : (parseInt(process.env.PORT, 10) || 3000);
+        const lanIp = getLocalIPv4();
+        return {
+            port,
+            lanIp,
+            playerUrl: `http://${lanIp}:${port}`,
+        };
+    };
+
     // ── Middleware & Static files ──
     app.use(cors({ origin: '*' }));
 
     app.get('/health', (_req, res) => {
-        res.json({ ok: true, service: 'turing-buzzer' });
+        res.json({ ok: true, service: 'turing-buzzer', ...getServerInfo() });
     });
 
     // Serve player pages
@@ -113,6 +124,7 @@ function createServer() {
         console.log('[Admin] Connected:', socket.id);
 
         // Send current state on connect
+        socket.emit(EVENTS.SERVER_INFO, getServerInfo());
         socket.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
         socket.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
 

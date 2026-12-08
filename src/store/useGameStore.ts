@@ -53,6 +53,7 @@ export interface GameActions {
   applyExternalSync: (partial: Partial<GameState>) => void;
   addHistoryEvent: (event: Omit<GameHistoryEvent, 'id' | 'timestamp'>) => void;
   clearHistory: () => void;
+  setQrJoinUrl: (url: string | null) => void;
 }
 
 const initialState: GameState = {
@@ -67,6 +68,7 @@ const initialState: GameState = {
   masterVolume: 0.85,
   isMuted: false,
   history: [],
+  qrJoinUrl: null,
 };
 
 const createHistoryEvent = (
@@ -461,6 +463,7 @@ export const useGameStore = create<GameState & GameActions>()(
             answeredClueIds: {},
             activeClue: null,
             finalPhase: null,
+            qrJoinUrl: null,
             teams: teams.map((t) => ({ ...t, score: 0, lastDelta: undefined, finalWager: 0, finalAnswer: '' })),
             history: appendHistory(history, evt),
           });
@@ -480,6 +483,10 @@ export const useGameStore = create<GameState & GameActions>()(
           broadcastState({ history: [] });
         },
 
+        setQrJoinUrl: (qrJoinUrl) => {
+          broadcastState({ qrJoinUrl });
+        },
+
         applyExternalSync: (partial) => {
           set(partial);
           if (partial.masterVolume !== undefined || partial.isMuted !== undefined) {
@@ -491,6 +498,10 @@ export const useGameStore = create<GameState & GameActions>()(
     },
     {
       name: 'turing-jeopardy-storage',
+      partialize: (state) => {
+        const { qrJoinUrl: _qrJoinUrl, ...persisted } = state;
+        return persisted;
+      },
       onRehydrateStorage: () => (state) => {
         if (state) {
           soundManager.setVolume(state.masterVolume, state.isMuted);
@@ -531,6 +542,7 @@ if (channel) {
           masterVolume: state.masterVolume,
           isMuted: state.isMuted,
           history: state.history,
+          qrJoinUrl: state.qrJoinUrl,
         },
       } satisfies SyncMessage);
     }

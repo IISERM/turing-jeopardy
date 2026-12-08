@@ -6,10 +6,11 @@ import { ClueModal } from './ClueModal';
 import { FinalJeopardyStage } from './FinalJeopardyStage';
 import { ScoreboardDock } from './ScoreboardDock';
 import { StageBuzzerBanner } from './StageBuzzerBanner';
+import { StageJoinQrModal } from './StageJoinQrModal';
 
 export const StageView: React.FC = () => {
-  const { currentRound, activeClue } = useGameStore();
-  const { buzzedTeam, buzzQueue, roundState } = useBuzzer();
+  const { currentRound, activeClue, qrJoinUrl } = useGameStore();
+  const { buzzedTeam, buzzQueue, roundState, connectedTeams } = useBuzzer();
 
   // Request fresh state from Host when Projector Stage window first opens
   useEffect(() => {
@@ -51,6 +52,9 @@ export const StageView: React.FC = () => {
           />
         </div>
       )}
+
+      {/* ── Player Join QR Code Modal (toggled from Host Console) ── */}
+      <StageJoinQrModal joinUrl={qrJoinUrl} connectedCount={connectedTeams.length} />
 
       {/* ── Persistent Bottom Scoreboard Dock (fixed height, never shrinks) ── */}
       <ScoreboardDock />

@@ -95,6 +95,7 @@ export interface GameState {
   masterVolume: number;              // 0.0 to 1.0
   isMuted: boolean;
   history: GameHistoryEvent[];
+  qrJoinUrl: string | null;          // Non-null displays Player Join QR modal on /stage
 }
 
 export type GameHistoryEventType =

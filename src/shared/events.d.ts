@@ -22,6 +22,7 @@ declare const EVENTS: {
   readonly SERVER_ROUND_STATE: 'server:roundState';
   readonly SERVER_PLAYER_LIST: 'server:playerList';
   readonly SERVER_NAME_CHANGE_REQUEST: 'server:nameChangeRequest';
+  readonly SERVER_INFO: 'server:info';
 
   readonly SERVER_JOIN_RESULT: 'server:joinResult';
   readonly SERVER_BUZZ_RANK: 'server:buzzRank';
