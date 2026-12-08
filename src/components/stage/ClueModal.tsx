@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
-import { Sparkles, Volume2, Timer, CheckCircle2 } from 'lucide-react';
+import { Volume2, Timer, CheckCircle2 } from 'lucide-react';
 import { DailyDoubleBanner } from './DailyDoubleBanner';
 import { StageBuzzerBanner } from './StageBuzzerBanner';
 import { getSortedTeamsWithRank } from '../../utils/teams';
@@ -43,14 +43,18 @@ export const ClueModal: React.FC<ClueModalProps> = ({
       <motion.div
         key={clue.id}
         /*
-         * layoutId matches the tile button in BoardGrid (2.2).
-         * Spring expansion from exact tile coords → fullscreen.
+         * layoutId matches the tile button in BoardGrid (2.2) for normal clues.
+         * Omitted for Daily Double so the modal doesn't squish/stretch from the tile's aspect ratio.
          */
-        layoutId={`tile-${clue.id}`}
+        layoutId={clue.isDailyDouble ? undefined : `tile-${clue.id}`}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0, scale: 0.96 }}
-        transition={{ type: 'spring', stiffness: 260, damping: 25 }}
+        transition={
+          clue.isDailyDouble
+            ? { duration: 0.16, ease: 'easeOut' }
+            : { type: 'spring', stiffness: 260, damping: 25 }
+        }
         className="fixed inset-0 z-40 flex flex-col justify-between select-none"
         style={{
           background: 'var(--color-clue-modal)',
@@ -83,10 +87,11 @@ export const ClueModal: React.FC<ClueModalProps> = ({
             </span>
             {clue.isDailyDouble && (
               <span
-                className="px-3 py-1 rounded font-black uppercase tracking-widest text-sm flex items-center gap-1.5"
+                className="px-3 py-1 rounded font-black uppercase tracking-widest text-sm flex items-center gap-2"
                 style={{ background: 'rgba(245,158,11,0.2)', color: 'var(--color-daily-double)', border: '1px solid var(--color-daily-double)', fontFamily: 'var(--font-display)' }}
               >
-                <Sparkles className="w-4 h-4 shrink-0" /> DAILY DOUBLE
+                <span className="w-2 h-2 rounded-full shrink-0" style={{ background: 'var(--color-daily-double)' }} />
+                DAILY DOUBLE
               </span>
             )}
           </div>

@@ -1,64 +1,90 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
 import { Team } from '../../types/game';
 
 interface Props {
   controlTeam: Team | undefined;
 }
 
+const POP_SPRING = {
+  type: 'spring' as const,
+  stiffness: 520,
+  damping: 22,
+  mass: 0.85,
+};
+
 /**
- * Kinetic "DAILY DOUBLE!" dramatic stinger banner.
- * Slams the title onto the screen (scale: 2.5→1 spring bounce).
+ * Tactile "DAILY DOUBLE" broadcast placard with popping physical momentum.
  */
 export const DailyDoubleBanner: React.FC<Props> = ({ controlTeam }) => (
   <motion.div
-    initial={{ scale: 2.5, opacity: 0, rotate: -6 }}
-    animate={{ scale: 1, opacity: 1, rotate: 0 }}
-    transition={{ type: 'spring', stiffness: 260, damping: 22, mass: 0.8 }}
-    className="flex flex-col items-center justify-center px-16 py-12 rounded-2xl"
+    initial={{ opacity: 0, scale: 0.72, y: 40 }}
+    animate={{ opacity: 1, scale: 1, y: 0 }}
+    transition={{
+      ...POP_SPRING,
+      opacity: { duration: 0.12, ease: 'easeOut' },
+    }}
+    className="flex flex-col items-center justify-center px-16 py-12 rounded-2xl max-w-3xl"
     style={{
-      background: 'linear-gradient(135deg, #AE0052 0%, #CC0060 50%, #3D001D 100%)',
-      border: '4px solid #E01A77',
-      boxShadow: '0 0 80px rgba(174,0,82,0.5)',
+      background: 'var(--color-tile-active)',
+      border: '2px solid var(--color-tile-border)',
+      fontFamily: 'var(--font-display)',
     }}
   >
-    <Sparkles
-      className="w-16 h-16 mb-4 animate-bounce"
-      style={{ color: '#FFFFFF' }}
-    />
     <motion.h1
-      initial={{ letterSpacing: '0.5em', opacity: 0 }}
-      animate={{ letterSpacing: '-0.04em', opacity: 1 }}
-      transition={{ delay: 0.15, duration: 0.45, ease: 'easeOut' }}
-      className="font-black text-7xl uppercase"
-      style={{
-        fontFamily: 'var(--font-display)',
-        color: '#FFFFFF',
-        filter: 'drop-shadow(0 4px 0 rgba(0,0,0,0.85))',
+      initial={{ opacity: 0, y: 14, scale: 0.94 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{
+        type: 'spring',
+        stiffness: 500,
+        damping: 24,
+        delay: 0.05,
+        opacity: { duration: 0.12, delay: 0.05 },
       }}
+      className="font-black text-6xl md:text-7xl uppercase tracking-tight text-white"
     >
-      DAILY DOUBLE!
+      DAILY DOUBLE
     </motion.h1>
+
+    <motion.div
+      initial={{ scaleX: 0, opacity: 0 }}
+      animate={{ scaleX: 1, opacity: 1 }}
+      transition={{
+        type: 'spring',
+        stiffness: 480,
+        damping: 26,
+        delay: 0.09,
+        opacity: { duration: 0.1, delay: 0.09 },
+      }}
+      className="h-1.5 w-24 rounded-full mt-5"
+      style={{ background: 'var(--color-gold)' }}
+    />
+
     {controlTeam && (
-      <motion.p
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4, duration: 0.3 }}
-        className="mt-6 text-2xl font-bold"
-        style={{ fontFamily: 'var(--font-clue)', color: '#CBD5E1' }}
+      <motion.div
+        initial={{ opacity: 0, y: 16, scale: 0.92 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{
+          type: 'spring',
+          stiffness: 460,
+          damping: 24,
+          delay: 0.14,
+          opacity: { duration: 0.14, delay: 0.14 },
+        }}
+        className="mt-7 inline-flex items-center gap-3 px-6 py-2.5 rounded-full text-xl md:text-2xl"
+        style={{
+          background: 'var(--color-cat-header)',
+          border: '1.5px solid var(--color-tile-border)',
+          fontFamily: 'var(--font-clue)',
+        }}
       >
         <span
-          style={{
-            color: controlTeam.color,
-            textDecoration: 'underline',
-            textDecorationThickness: '3px',
-          }}
-        >
-          {controlTeam.name}
-        </span>{' '}
-        is setting their wager…
-      </motion.p>
+          className="w-3.5 h-3.5 rounded-full shrink-0"
+          style={{ backgroundColor: controlTeam.color }}
+        />
+        <span className="font-bold text-white">{controlTeam.name}</span>
+        <span className="font-medium text-white/85">is setting their wager</span>
+      </motion.div>
     )}
   </motion.div>
 );
