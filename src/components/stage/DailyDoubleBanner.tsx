@@ -48,7 +48,6 @@ export const DailyDoubleBanner: React.FC<Props> = ({ controlTeam }) => (
         className="mt-6 text-2xl font-bold"
         style={{ fontFamily: 'var(--font-clue)', color: '#CBD5E1' }}
       >
-        Locking in wager for{' '}
         <span
           style={{
             color: controlTeam.color,
@@ -57,8 +56,8 @@ export const DailyDoubleBanner: React.FC<Props> = ({ controlTeam }) => (
           }}
         >
           {controlTeam.name}
-        </span>
-        …
+        </span>{' '}
+        is setting their wager…
       </motion.p>
     )}
   </motion.div>

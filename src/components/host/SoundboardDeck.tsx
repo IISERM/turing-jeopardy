@@ -12,13 +12,13 @@ interface SoundPad {
 
 const SOUND_PADS: SoundPad[] = [
   { hotkey: '1', key: 'intro_theme',      label: 'Intro Theme',     accentColor: '#60A5FA' },
-  { hotkey: '2', key: 'category_reveal',  label: 'Cat Whoosh',      accentColor: '#818CF8' },
+  { hotkey: '2', key: 'category_reveal',  label: 'Category Whoosh', accentColor: '#818CF8' },
   { hotkey: '3', key: 'tile_select',      label: 'Tile Chime',      accentColor: '#38BDF8' },
   { hotkey: '4', key: 'daily_double',     label: 'Daily Double',    accentColor: '#F59E0B' },
   { hotkey: '5', key: 'timer_tick',       label: 'Timer Tick',      accentColor: '#94A3B8' },
   { hotkey: '6', key: 'correct',          label: 'Correct Ding',    accentColor: '#10B981' },
   { hotkey: '7', key: 'wrong',            label: 'Wrong Buzz',      accentColor: '#F43F5E' },
-  { hotkey: '8', key: 'final_think',      label: '30s Think Music', accentColor: '#A78BFA' },
+  { hotkey: '8', key: 'final_think',      label: 'Think Music',     accentColor: '#A78BFA' },
 ];
 
 export const SoundboardDeck: React.FC = () => {
@@ -38,7 +38,7 @@ export const SoundboardDeck: React.FC = () => {
         <div className="flex items-center gap-2">
           <Music className="w-4 h-4 text-turing-hotpink" />
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">
-            SFX Soundboard
+            Soundboard
           </h3>
         </div>
 
@@ -48,7 +48,7 @@ export const SoundboardDeck: React.FC = () => {
             aria-label="Stop all audio playback"
             className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold transition-colors bg-rose-500/15 hover:bg-rose-500/25 text-deduct"
           >
-            <Square className="w-3 h-3 fill-current" /> Stop Audio
+            <Square className="w-3 h-3 fill-current" /> Stop All
           </button>
 
           <button

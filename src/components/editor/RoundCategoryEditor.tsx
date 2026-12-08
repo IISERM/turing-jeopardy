@@ -24,7 +24,7 @@ export const RoundCategoryEditor: React.FC<Props> = ({
         }}
       >
         <span className="text-xs font-extrabold uppercase tracking-wider text-white shrink-0">
-          Category Title
+          Category
         </span>
         <input
           type="text"

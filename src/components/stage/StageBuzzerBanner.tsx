@@ -80,7 +80,7 @@ export const StageBuzzerBanner: React.FC<StageBuzzerBannerProps> = ({
           }}
         >
           <Radio className="w-3.5 h-3.5 animate-pulse" />
-          Buzzers Armed
+          Buzzers Open
         </motion.div>
       ) : null}
     </AnimatePresence>

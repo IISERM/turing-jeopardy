@@ -6,6 +6,13 @@ import { Trash2, ChevronDown, ChevronUp, Activity } from 'lucide-react';
 
 type FilterCategory = 'ALL' | 'SCORES' | 'CARDS' | 'STATE';
 
+const FILTER_TABS: { id: FilterCategory; label: string }[] = [
+  { id: 'ALL', label: 'All' },
+  { id: 'SCORES', label: 'Scores' },
+  { id: 'CARDS', label: 'Clues' },
+  { id: 'STATE', label: 'Board' },
+];
+
 export const HistoryTrackerPanel: React.FC = () => {
   const { history = [], clearHistory } = useGameStore();
   const [filter, setFilter] = useState<FilterCategory>('ALL');
@@ -51,7 +58,7 @@ export const HistoryTrackerPanel: React.FC = () => {
           <div className="flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-xs font-extrabold uppercase tracking-wider text-white">
-              Game Timeline
+              Timeline
             </span>
           </div>
 
@@ -74,7 +81,7 @@ export const HistoryTrackerPanel: React.FC = () => {
             className="flex items-center rounded-full p-0.5 gap-0.5"
             style={{ background: 'var(--host-surface-2)' }}
           >
-            {(['ALL', 'SCORES', 'CARDS', 'STATE'] as const).map((tab) => {
+            {FILTER_TABS.map(({ id: tab, label }) => {
               const active = filter === tab;
               return (
                 <button
@@ -87,7 +94,7 @@ export const HistoryTrackerPanel: React.FC = () => {
                   }`}
                   style={active ? undefined : { color: 'var(--host-text-subtle)' }}
                 >
-                  {tab}
+                  {label}
                 </button>
               );
             })}
@@ -158,7 +165,7 @@ export const HistoryTrackerPanel: React.FC = () => {
                 }}
               >
                 {history.length === 0
-                  ? 'No timeline events recorded yet. Picks and scores will appear live.'
+                  ? 'No activity yet. Picks and score changes will appear here.'
                   : 'No events match the selected filter.'}
               </p>
             </div>

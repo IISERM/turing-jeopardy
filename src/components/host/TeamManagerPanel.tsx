@@ -62,7 +62,7 @@ export const TeamManagerPanel: React.FC<TeamManagerPanelProps> = ({ connectedTea
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4 text-turing-hotpink" />
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">
-            Teams &amp; Score Override
+            Teams
           </h3>
           <span
             className="text-xs font-medium tabular-nums"
@@ -77,27 +77,27 @@ export const TeamManagerPanel: React.FC<TeamManagerPanelProps> = ({ connectedTea
             <button
               type="button"
               onClick={() => importBuzzerTeams(connectedTeams)}
-              title="Replace/sync board teams from connected buzzer players"
+              title="Use connected buzzer teams"
               className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors bg-emerald-500/15 hover:bg-emerald-500/25 text-award"
             >
               <Radio className="w-3 h-3" />
-              Sync Buzzer
+              Sync Teams
             </button>
           )}
 
           {!confirmReset ? (
             <button
               onClick={() => setConfirmReset(true)}
-              aria-label="Reset Board and Scores"
+              aria-label="Reset Game"
               className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors duration-200 ease-in-out hover:bg-white/10"
               style={{ background: 'var(--host-surface-3)', color: 'rgba(255, 255, 255, 0.7)' }}
             >
               <RotateCcw className="w-3 h-3" />
-              Reset Board &amp; Scores
+              Reset Game
             </button>
           ) : (
             <div className="flex items-center gap-1.5">
-              <span className="text-xs text-rose-300">Confirm reset?</span>
+              <span className="text-xs text-rose-300">Reset all?</span>
               <button
                 onClick={() => {
                   resetGame();
@@ -105,7 +105,7 @@ export const TeamManagerPanel: React.FC<TeamManagerPanelProps> = ({ connectedTea
                 }}
                 className="px-3 py-1 rounded-full text-white text-xs font-bold bg-rose-600/80 hover:bg-rose-600 transition-colors duration-200"
               >
-                Yes
+                Reset
               </button>
               <button
                 onClick={() => setConfirmReset(false)}

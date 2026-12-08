@@ -80,7 +80,7 @@ export const BoardGrid: React.FC = () => {
                 className="text-xs uppercase tracking-widest"
                 style={{ fontFamily: 'var(--font-display)', color: '#6E2B4B' }}
               >
-                {`CAT 0${idx + 1}`}
+                {`CATEGORY ${idx + 1}`}
               </span>
             )}
           </motion.div>

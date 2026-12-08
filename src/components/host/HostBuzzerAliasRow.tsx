@@ -24,7 +24,7 @@ export const HostBuzzerAliasRow: React.FC<HostBuzzerAliasRowProps> = ({
       style={{ scrollbarWidth: 'thin' }}
     >
       <span className="font-bold uppercase tracking-wider text-amber-300">
-        Unmatched Players:
+        Unmatched:
       </span>
       {unmatched.map((player) => (
         <div
@@ -46,7 +46,7 @@ export const HostBuzzerAliasRow: React.FC<HostBuzzerAliasRowProps> = ({
             style={{ background: 'var(--host-surface-2)' }}
           >
             <option value="" disabled>
-              Link board team...
+              Match to team...
             </option>
             {boardTeams.map((t) => (
               <option key={t.id} value={t.id}>

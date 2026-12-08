@@ -26,7 +26,7 @@ export const MiniGridMirror: React.FC = () => {
           className="text-xs font-bold uppercase tracking-wider"
           style={{ color: 'var(--color-daily-double)' }}
         >
-          Final Jeopardy Active — Adjudication Below
+          Final Jeopardy in Progress
         </p>
       </div>
     );
@@ -45,13 +45,13 @@ export const MiniGridMirror: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
         <div className="flex items-center gap-2.5">
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">
-            Live Board Mirror
+            Board
           </h3>
           <span
             className="text-xs font-medium tabular-nums"
             style={{ color: 'var(--host-text-subtle)' }}
           >
-            ({revealedCategoryCount}/{categories.length} revealed)
+            ({revealedCategoryCount}/{categories.length} shown)
           </span>
         </div>
 

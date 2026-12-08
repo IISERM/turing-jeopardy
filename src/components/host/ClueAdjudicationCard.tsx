@@ -108,6 +108,7 @@ export const ClueAdjudicationCard: React.FC<ClueAdjudicationCardProps> = ({ buzz
           <button
             onClick={() => closeActiveClue(true)}
             aria-label="Pass clue and close"
+            title="Mark clue passed (no points)"
             className="px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 transition-colors bg-amber-500/15 hover:bg-amber-500/25 text-daily-double"
           >
             <SkipForward className="w-3 h-3" /> Pass
@@ -133,7 +134,7 @@ export const ClueAdjudicationCard: React.FC<ClueAdjudicationCardProps> = ({ buzz
           }}
         >
           <div className="text-xs text-amber-200/90 font-medium">
-            <strong className="uppercase">Daily Double Wager:</strong> Enter wager for{' '}
+            <strong className="uppercase">Daily Double</strong> — Wager for{' '}
             <span className="font-bold underline">{controlTeam?.name || 'Active Team'}</span>:
           </div>
           <div className="flex items-center gap-2">
@@ -153,7 +154,7 @@ export const ClueAdjudicationCard: React.FC<ClueAdjudicationCardProps> = ({ buzz
               onClick={() => setDailyDoubleWager(Math.max(0, Number(wagerInput) || clue.points))}
               className="px-4 py-1.5 rounded-full text-xs font-bold transition-colors duration-200 ease-in-out bg-turing-hotpink hover:bg-turing-hotpink-hover text-white"
             >
-              Lock Wager
+              Set Wager
             </button>
           </div>
         </div>

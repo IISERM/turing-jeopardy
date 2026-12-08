@@ -67,20 +67,20 @@ export const HostHeader: React.FC<HostHeaderProps> = ({
       <div className="flex items-center gap-2 shrink-0">
         <button
           onClick={onOpenEditor}
-          aria-label="Load or Edit Question Pack"
+          aria-label="Edit Question Pack"
           className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors bg-neutral-btn hover:bg-neutral-btn-hover text-slate-200"
         >
           <FileJson className="w-3.5 h-3.5 text-daily-double" />
-          Load / Edit Pack
+          Edit Pack
         </button>
 
         <button
           onClick={onLaunchStage}
-          aria-label="Launch Stage Projector Window"
+          aria-label="Open Stage Window"
           className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider transition-colors bg-turing-hotpink hover:bg-turing-hotpink-hover text-white"
         >
           <ExternalLink className="w-3.5 h-3.5" />
-          Launch Stage
+          Open Stage
         </button>
       </div>
     </header>

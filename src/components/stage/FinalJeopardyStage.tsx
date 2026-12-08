@@ -26,7 +26,7 @@ export const FinalJeopardyStage: React.FC = () => {
             >
               <Trophy className="w-4 h-4" style={{ color: '#FF5CA8' }} />
               <span className="text-xs font-black uppercase tracking-widest text-[#FF5CA8]">
-                Final Jeopardy Round
+                Final Jeopardy
               </span>
             </div>
 
@@ -52,7 +52,7 @@ export const FinalJeopardyStage: React.FC = () => {
             >
               <Lock className="w-12 h-12 mb-3 animate-pulse" style={{ color: '#FFFFFF' }} />
               <h2 className="text-xl md:text-2xl font-black text-white text-center leading-snug uppercase tracking-wide">
-                {finalPhase === 'WAGER' ? 'Lock In Your Final Wagers' : 'Prepare For Final Jeopardy'}
+                {finalPhase === 'WAGER' ? 'Place Your Wagers' : 'Get Ready for Final Jeopardy'}
               </h2>
               <p className="mt-2 text-sm text-white/60 text-center">
                 Wagers must be between 0 and your current score.
@@ -129,7 +129,7 @@ export const FinalJeopardyStage: React.FC = () => {
                 >
                   <Sparkles className="w-5 h-5 animate-pulse" />
                   <span className="text-sm md:text-base font-black uppercase tracking-wider">
-                    30 Seconds — Write Your Final Response
+                    30 Seconds — Write Your Answer
                   </span>
                 </motion.div>
               )}
@@ -149,7 +149,7 @@ export const FinalJeopardyStage: React.FC = () => {
                     className="text-xs md:text-sm font-black uppercase tracking-widest block mb-1 text-[#FF70B3]"
                     style={{ filter: 'drop-shadow(0 2px 0 rgba(0,0,0,0.85))' }}
                   >
-                    Correct Response
+                    Correct Answer
                   </span>
                   <p className="text-2xl md:text-4xl font-black text-white uppercase tracking-wide">
                     {fj.answerText}

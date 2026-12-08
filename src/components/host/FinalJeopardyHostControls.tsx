@@ -5,6 +5,13 @@ import { Search, Trophy } from 'lucide-react';
 import { getSortedTeamsWithRank } from '../../utils/teams';
 import { FinalJeopardyTeamCard } from './FinalJeopardyTeamCard';
 
+const FINAL_PHASE_TABS = [
+  { id: 'CATEGORY', label: '1. Category' },
+  { id: 'WAGER', label: '2. Wagers' },
+  { id: 'CLUE_THINK', label: '3. Clue' },
+  { id: 'REVEAL', label: '4. Answer' },
+] as const;
+
 export const FinalJeopardyHostControls: React.FC = () => {
   const {
     pack,
@@ -39,7 +46,7 @@ export const FinalJeopardyHostControls: React.FC = () => {
           className="flex items-center gap-2 font-bold text-xs uppercase tracking-wider"
           style={{ color: 'var(--color-daily-double)' }}
         >
-          <Trophy className="w-3.5 h-3.5" /> Final Jeopardy Controls
+          <Trophy className="w-3.5 h-3.5" /> Final Jeopardy
         </div>
 
         <div
@@ -48,7 +55,7 @@ export const FinalJeopardyHostControls: React.FC = () => {
           className="flex items-center rounded-full p-1 gap-0.5"
           style={{ background: 'var(--host-surface-2)' }}
         >
-          {(['CATEGORY', 'WAGER', 'CLUE_THINK', 'REVEAL'] as const).map((ph) => {
+          {FINAL_PHASE_TABS.map(({ id: ph, label }) => {
             const active = finalPhase === ph;
             return (
               <button
@@ -60,7 +67,7 @@ export const FinalJeopardyHostControls: React.FC = () => {
                   active ? 'bg-turing-hotpink text-white' : 'text-white/50 hover:text-white hover:bg-white/5'
                 }`}
               >
-                {ph}
+                {label}
               </button>
             );
           })}
@@ -98,7 +105,7 @@ export const FinalJeopardyHostControls: React.FC = () => {
             className="text-[10px] uppercase font-bold tracking-wider block mb-0.5"
             style={{ color: 'var(--color-award)' }}
           >
-            Secret Answer
+            Answer
           </span>
           <p
             className="text-sm font-black leading-relaxed"
@@ -117,7 +124,7 @@ export const FinalJeopardyHostControls: React.FC = () => {
             type="text"
             value={filterQuery}
             onChange={(e) => setFilterQuery(e.target.value)}
-            placeholder="Filter teams for Final Jeopardy wagers..."
+            placeholder="Find a team..."
             aria-label="Filter Final Jeopardy teams"
             className="w-full pl-8 pr-3 py-1.5 rounded-full text-xs text-slate-200 placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-turing-hotpink/60"
             style={{ background: 'var(--host-surface-2)' }}

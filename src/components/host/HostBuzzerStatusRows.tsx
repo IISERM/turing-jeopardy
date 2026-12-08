@@ -104,7 +104,7 @@ export const HostBuzzerStatusRows: React.FC<HostBuzzerStatusRowsProps> = ({
               <button
                 type="button"
                 onClick={() => removePlayer(p.teamName)}
-                title={`Kick / reset device lock for ${p.teamName}`}
+                title={`Disconnect ${p.teamName}`}
                 aria-label={`Remove ${p.teamName}`}
                 className="text-slate-400 hover:text-deduct ml-0.5"
               >

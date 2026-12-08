@@ -71,7 +71,7 @@ export const StageJoinQrModal: React.FC<StageJoinQrModalProps> = ({
                 Scan to Join
               </h2>
               <p className="text-sm md:text-base font-medium text-white/75">
-                Connect to the local Wi-Fi network and scan with your phone camera
+                Connect to the same Wi-Fi and scan with your phone
               </p>
             </div>
 

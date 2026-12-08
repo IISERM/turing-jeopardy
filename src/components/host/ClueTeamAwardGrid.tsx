@@ -113,8 +113,8 @@ export const ClueTeamAwardGrid: React.FC<ClueTeamAwardGridProps> = ({
             type="text"
             value={filterQuery}
             onChange={(e) => setFilterQuery(e.target.value)}
-            placeholder="Quick find team to adjudicate..."
-            aria-label="Filter teams for adjudication"
+            placeholder="Find a team..."
+            aria-label="Filter teams"
             className="w-full pl-8 pr-3 py-1.5 rounded-full text-xs text-slate-200 placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-turing-hotpink/60"
             style={{ background: 'var(--host-surface-2)' }}
           />

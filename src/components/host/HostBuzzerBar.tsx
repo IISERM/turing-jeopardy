@@ -75,7 +75,7 @@ export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
           <button
             type="button"
             onClick={() => setShowRoster((v) => !v)}
-            title="Click to manage connected devices / kick slots"
+            title="Manage connected devices"
             className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold text-slate-300 hover:bg-white/10 transition-colors"
             style={{ background: 'var(--host-surface-2)' }}
           >
@@ -105,7 +105,7 @@ export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
                   }`}
                   title={firstBuzz.suspicious ? 'Unusually fast reaction (<80ms)' : 'Reaction time'}
                 >
-                  {firstBuzz.suspicious ? `BOT? ${firstBuzz.reactionMs}ms` : `${firstBuzz.reactionMs}ms`}
+                  {firstBuzz.suspicious ? `FAST? ${firstBuzz.reactionMs}ms` : `${firstBuzz.reactionMs}ms`}
                 </span>
               )}
               {runnersUp.map((entry) => (
@@ -126,7 +126,7 @@ export const HostBuzzerBar: React.FC<HostBuzzerBarProps> = ({ buzzer }) => {
                   : 'text-slate-400'
               }`}
             >
-              {roundState === 'OPEN' ? 'Armed' : roundState === 'CLOSED' ? 'Closed' : 'Idle'}
+              {roundState === 'OPEN' ? 'Open' : roundState === 'CLOSED' ? 'Closed' : 'Idle'}
             </span>
           )}
         </div>

@@ -16,7 +16,7 @@ export const ClueAnswerDisplay: React.FC<ClueAnswerDisplayProps> = ({ clue }) =>
         }}
       >
         <span className="text-[10px] uppercase tracking-wider block mb-0.5 text-white/50">
-          Clue on Projector
+          Clue
         </span>
         <p className="text-sm font-semibold leading-relaxed text-white/90">
           {clue.clueText}
@@ -40,7 +40,7 @@ export const ClueAnswerDisplay: React.FC<ClueAnswerDisplayProps> = ({ clue }) =>
       >
         <div>
           <span className="text-[10px] uppercase tracking-wider block mb-0.5 text-award font-semibold">
-            Secret Answer (Private)
+            Answer
           </span>
           <p className="text-base font-black tracking-wide text-award">
             {clue.answerText}

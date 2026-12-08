@@ -115,7 +115,7 @@ export function usePackEditorDraft(initialPack: QuestionPack, loadPack: (pack: Q
     a.download = `${cleanPack.id || 'turing-jeopardy-pack'}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showNotification('Exported pack JSON successfully.');
+    showNotification('Pack exported.');
   };
 
   const importJson = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -129,12 +129,12 @@ export function usePackEditorDraft(initialPack: QuestionPack, loadPack: (pack: Q
           setDraft(compactPackRounds(parsed));
           setActiveRound('round1');
           setActiveCatIdx(0);
-          showNotification('Pack loaded into editor. Click "Apply to Game" to activate.');
+          showNotification('Pack loaded. Click "Apply to Game" to use it.');
         } else {
-          showNotification('Invalid pack format: Missing round1 or finalJeopardy.', true);
+          showNotification('Invalid pack file: missing Round 1 or Final Jeopardy.', true);
         }
       } catch {
-        showNotification('Failed to parse JSON file.', true);
+        showNotification('Could not read file. Make sure it is a valid JSON pack.', true);
       }
     };
     reader.readAsText(file);
@@ -149,7 +149,7 @@ export function usePackEditorDraft(initialPack: QuestionPack, loadPack: (pack: Q
 
   const applyToGame = () => {
     loadPack(compactPackRounds(draft));
-    showNotification('Applied pack to live game & reset board.');
+    showNotification('Pack applied and board reset.');
     if (onClose) setTimeout(onClose, 600);
   };
 

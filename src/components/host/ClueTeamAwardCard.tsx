@@ -79,7 +79,7 @@ export const ClueTeamAwardCard: React.FC<ClueTeamAwardCardProps> = ({
               </span>
             ) : alreadyDeducted ? (
               <span className="inline-flex items-center gap-0.5 text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-500/15 text-deduct shrink-0">
-                <Lock className="w-2.5 h-2.5" /> LOCKED
+                <Lock className="w-2.5 h-2.5" /> LOCKED OUT
               </span>
             ) : (
               <AnimatedHostScore

@@ -124,7 +124,7 @@ export const useGameStore = create<GameState & GameActions>()(
           const { pack, history } = get();
           const catCount = getRoundCategories(pack, round).length;
           const label = getRoundHistoryLabel(round);
-          const evt = createHistoryEvent('ROUND_CHANGED', 'Round Transition', `Advanced to ${label}`, {
+          const evt = createHistoryEvent('ROUND_CHANGED', 'Round Transition', `Switched to ${label}`, {
             badge: getRoundBadge(round),
           });
           broadcastState({
@@ -211,7 +211,7 @@ export const useGameStore = create<GameState & GameActions>()(
           const evt = createHistoryEvent(
             'ANSWER_REVEALED',
             'Answer Revealed',
-            `Correct response displayed for ${activeClue.categoryTitle}`
+            `Answer shown for ${activeClue.categoryTitle}`
           );
           broadcastState({
             activeClue: { ...activeClue, phase: 'ANSWER_REVEALED', timerRunning: false },
@@ -374,8 +374,8 @@ export const useGameStore = create<GameState & GameActions>()(
           const sign = delta >= 0 ? '+' : '';
           const evt = createHistoryEvent(
             'SCORE_ADJUSTED',
-            'Manual Score Adjustment',
-            `${sign}${delta} pts manually adjusted for ${targetTeam?.name || 'Team'}`,
+            'Score Adjusted',
+            `${sign}${delta} pts adjusted for ${targetTeam?.name || 'Team'}`,
             {
               badge: `${sign}${delta}`,
               teamId,
@@ -415,12 +415,19 @@ export const useGameStore = create<GameState & GameActions>()(
         setFinalPhase: (finalPhase) => {
           const { history } = get();
           if (finalPhase === 'CLUE_THINK') playAndBroadcastSfx('final_think', true);
+          const phaseLabels: Record<NonNullable<typeof finalPhase>, string> = {
+            CATEGORY: 'Category',
+            WAGER: 'Wagers',
+            CLUE_THINK: 'Clue',
+            REVEAL: 'Answer',
+          };
+          const phaseLabel = finalPhase ? phaseLabels[finalPhase] : '';
           const evt = finalPhase
             ? createHistoryEvent(
                 'ROUND_CHANGED',
                 'Final Jeopardy Phase',
-                `Final Jeopardy entered ${finalPhase} phase`,
-                { badge: finalPhase }
+                `Final Jeopardy: ${phaseLabel}`,
+                { badge: phaseLabel }
               )
             : null;
           broadcastState({
@@ -454,7 +461,7 @@ export const useGameStore = create<GameState & GameActions>()(
           const evt = createHistoryEvent(
             'GAME_RESET',
             'Game Reset',
-            'All scores and board state reset to initial round',
+            'Board and scores reset',
             { badge: 'RESET' }
           );
           broadcastState({

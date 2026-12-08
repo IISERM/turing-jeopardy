@@ -51,16 +51,16 @@ export const HostBuzzerControls: React.FC<HostBuzzerControlsProps> = ({
       }`}
     >
       {joinLocked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-      {joinLocked ? 'Locked' : 'Lock Joins'}
+      {joinLocked ? 'Unlock Joins' : 'Lock Joins'}
     </button>
     <button
       type="button"
       onClick={onOpenBuzzer}
       disabled={!isConnected || roundState === 'OPEN'}
-      title="Arm / Open Buzzer (Hotkey B)"
+      title="Open buzzers (Hotkey B)"
       className="flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold transition-colors disabled:opacity-35 bg-emerald-500/15 hover:bg-emerald-500/25 text-award"
     >
-      <Radio className="w-3 h-3" /> Arm
+      <Radio className="w-3 h-3" /> Open
     </button>
     <button
       type="button"

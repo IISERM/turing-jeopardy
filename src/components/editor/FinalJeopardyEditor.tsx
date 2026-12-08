@@ -27,10 +27,10 @@ export const FinalJeopardyEditor: React.FC<Props> = ({ finalJeopardy, onUpdate }
         </div>
         <div>
           <h3 className="font-black text-sm uppercase tracking-wider text-white">
-            Final Jeopardy Configuration
+            Final Jeopardy
           </h3>
           <p className="text-xs mt-0.5" style={{ color: 'var(--host-text-muted)' }}>
-            Decisive final round clue. Contestants wager before the clue is revealed, followed by a 30-second think timer.
+            Teams wager before seeing the final clue, then get 30 seconds to answer.
           </p>
         </div>
       </div>
@@ -44,10 +44,10 @@ export const FinalJeopardyEditor: React.FC<Props> = ({ finalJeopardy, onUpdate }
           padding: 'var(--host-card-padding)',
         }}
       >
-        {/* Category Title */}
+        {/* Category */}
         <div className="flex flex-col gap-1.5">
           <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Category Title
+            Category
           </label>
           <input
             type="text"
@@ -59,31 +59,31 @@ export const FinalJeopardyEditor: React.FC<Props> = ({ finalJeopardy, onUpdate }
           />
         </div>
 
-        {/* Clue Text */}
+        {/* Clue */}
         <div className="flex flex-col gap-2">
           <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Clue Text
+            Clue
           </label>
           <textarea
             rows={3}
             value={finalJeopardy.clueText}
             onChange={(e) => onUpdate('clueText', e.target.value)}
-            placeholder="Enter the 30-second final question clue..."
+            placeholder="Write the final clue..."
             className="w-full px-4 py-2.5 rounded-2xl focus:ring-2 focus:ring-turing-hotpink/60 text-sm text-slate-100 placeholder-white/25 outline-none resize-y leading-relaxed"
             style={{ background: 'var(--host-surface-2)' }}
           />
         </div>
 
-        {/* Correct Answer */}
+        {/* Answer */}
         <div className="flex flex-col gap-2">
           <label className="text-[11px] font-bold uppercase tracking-wider text-award">
-            Correct Answer
+            Answer
           </label>
           <textarea
             rows={2}
             value={finalJeopardy.answerText}
             onChange={(e) => onUpdate('answerText', e.target.value)}
-            placeholder="e.g. What is RSA?"
+            placeholder="Write the answer..."
             className="w-full px-4 py-2.5 rounded-2xl bg-emerald-500/10 focus:ring-2 focus:ring-emerald-500/50 text-sm font-semibold text-emerald-300 placeholder-emerald-300/30 outline-none resize-y"
           />
         </div>
@@ -92,7 +92,7 @@ export const FinalJeopardyEditor: React.FC<Props> = ({ finalJeopardy, onUpdate }
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
           <div className="flex flex-col gap-1.5">
             <label className="text-[10px] font-bold uppercase tracking-wider text-amber-300/80 flex items-center gap-1.5">
-              <Code className="w-3 h-3" /> Code Snippet (Optional)
+              <Code className="w-3 h-3" /> Code Snippet
             </label>
             <input
               type="text"
@@ -106,7 +106,7 @@ export const FinalJeopardyEditor: React.FC<Props> = ({ finalJeopardy, onUpdate }
 
           <div className="flex flex-col gap-1.5">
             <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-              <ImageIcon className="w-3 h-3" /> Image URL (Optional)
+              <ImageIcon className="w-3 h-3" /> Image URL
             </label>
             <input
               type="text"

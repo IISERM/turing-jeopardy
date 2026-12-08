@@ -90,7 +90,7 @@ export const RoundTabBar: React.FC<Props> = ({
         >
           <Plus className="w-3.5 h-3.5" />
           <span>
-            {canAddRound ? `Add Round (${rounds.length}/${MAX_ROUNDS})` : `Max ${MAX_ROUNDS} Rounds`}
+            {canAddRound ? 'Add Round' : `Max ${MAX_ROUNDS} Rounds`}
           </span>
         </button>
       </div>
