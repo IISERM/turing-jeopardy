@@ -11,6 +11,12 @@
   --font-sans: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-clue: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Tactile 3D Pill Button Tokens */
+  --pill-3d-bg: #FFFFFF;
+  --pill-3d-fg: #05050A;
+  --pill-3d-border: var(--turing-hotpink);
+  --pill-3d-drop: #7A003A;
 }
 
 /* ─── Tailwind v4 Theme Token Registry ───────────────────────────────────── */
@@ -109,6 +115,12 @@
   --color-neutral-btn: var(--host-surface-3);
   --color-neutral-btn-hover: var(--host-surface-hover);
 
+  /* Tactile 3D Pill Button Tokens (Host Scope) */
+  --pill-3d-bg: var(--host-surface-2);
+  --pill-3d-fg: var(--host-text);
+  --pill-3d-border: var(--host-border-strong);
+  --pill-3d-drop: var(--host-bg);
+
   background-color: var(--host-bg);
   color: var(--host-text);
   font-family: var(--font-sans);
@@ -148,6 +160,12 @@
   --radius-md: 0.375rem;
   --radius-lg: 0.5rem;
   --radius-xl: 0.75rem;
+
+  /* Tactile 3D Pill Button Tokens (Stage Scope) */
+  --pill-3d-bg: #FFFFFF;
+  --pill-3d-fg: var(--stage-bg);
+  --pill-3d-border: var(--stage-tile-border);
+  --pill-3d-drop: var(--stage-cat-border);
 
   background-color: var(--stage-bg);
   color: #FFFFFF;
@@ -195,4 +213,30 @@
   .theme-stage ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 9999px; }
   [data-theme="stage"] ::-webkit-scrollbar-thumb:hover,
   .theme-stage ::-webkit-scrollbar-thumb:hover { background: var(--color-award); }
+}
+
+/* ─── Reusable Tactile 3D Pill Component ─────────────────────────────────── */
+@layer components {
+  .tactile-pill {
+    background-color: var(--pill-3d-bg);
+    color: var(--pill-3d-fg);
+    border: 2.5px solid var(--pill-3d-border);
+    box-shadow: 0 5px 0 0 var(--pill-3d-drop);
+    font-family: var(--font-display);
+    transition: transform 120ms ease, box-shadow 120ms ease;
+  }
+
+  .tactile-pill--interactive {
+    cursor: pointer;
+  }
+
+  .tactile-pill--interactive:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 0 0 var(--pill-3d-drop);
+  }
+
+  .tactile-pill--interactive:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 0 var(--pill-3d-drop);
+  }
 }
