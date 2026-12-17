@@ -112,7 +112,7 @@ export const HostView: React.FC = () => {
           {/* Live Board Mirror wrapper: hidden during Final Jeopardy; liquid flex-1 when idle */}
           {currentRound !== 'final' && (
             <div
-              className={`min-h-0 flex flex-col transition-all duration-200 ${
+              className={`min-h-0 flex flex-col ${
                 isClueActive ? 'shrink-0' : 'flex-1'
               }`}
             >
@@ -122,7 +122,7 @@ export const HostView: React.FC = () => {
 
           {/* Active Clue Adjudication Panel */}
           <div
-            className={`min-h-0 transition-all duration-200 ${
+            className={`min-h-0 flex flex-col ${
               isClueActive ? 'flex-1 overflow-y-auto' : 'shrink-0'
             }`}
             style={{ scrollbarWidth: 'thin' }}

@@ -40,7 +40,7 @@ export const FinalJeopardyHostControls: React.FC = () => {
 
   return (
     <div
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-3 flex-1 min-h-0"
       style={{
         background: 'var(--host-surface-1)',
         borderRadius: 'var(--radius-lg)',
@@ -48,7 +48,7 @@ export const FinalJeopardyHostControls: React.FC = () => {
       }}
     >
       {/* ── Top Bar: Title & Phase Selectors ── */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div
           className="flex items-center gap-2 font-bold text-xs uppercase tracking-wider"
           style={{ color: 'var(--color-daily-double)' }}
@@ -93,40 +93,56 @@ export const FinalJeopardyHostControls: React.FC = () => {
       />
 
       {/* ── Final Clue & Secret Answer Split ── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div
+        className={`grid grid-cols-1 md:grid-cols-2 gap-3 ${
+          teams.length <= 8 ? 'flex-1 min-h-0' : 'shrink-0'
+        }`}
+      >
         <div
-          className="p-3"
+          className="p-3.5 flex flex-col min-h-0 overflow-y-auto"
           style={{
             background: 'var(--host-surface-2)',
             borderRadius: 'var(--radius-card-inner)',
+            scrollbarWidth: 'thin',
           }}
         >
           <span
-            className="text-[10px] uppercase font-bold tracking-wider block mb-0.5"
-            style={{ color: 'rgba(255, 255, 255, 0.4)' }}
+            className="text-[10px] uppercase font-bold tracking-wider block mb-1"
+            style={{ color: 'rgba(255, 255, 255, 0.45)' }}
           >
             Final Clue
           </span>
           <p
-            className="text-xs font-semibold leading-relaxed"
+            className="text-sm font-semibold leading-relaxed"
             style={{ color: 'rgba(255, 255, 255, 0.9)' }}
           >
             {fj.clueText}
           </p>
+          {fj.codeSnippet && (
+            <pre
+              className="mt-2 p-2.5 font-mono text-xs overflow-x-auto text-award"
+              style={{
+                background: 'var(--host-bg)',
+                borderRadius: 'var(--radius-card-inner)',
+              }}
+            >
+              <code>{fj.codeSnippet}</code>
+            </pre>
+          )}
         </div>
 
         <div
-          className="p-3 bg-emerald-500/10"
-          style={{ borderRadius: 'var(--radius-card-inner)' }}
+          className="p-3.5 flex flex-col min-h-0 overflow-y-auto bg-emerald-500/10"
+          style={{ borderRadius: 'var(--radius-card-inner)', scrollbarWidth: 'thin' }}
         >
           <span
-            className="text-[10px] uppercase font-bold tracking-wider block mb-0.5"
+            className="text-[10px] uppercase font-bold tracking-wider block mb-1"
             style={{ color: 'var(--color-award)' }}
           >
             Answer
           </span>
           <p
-            className="text-sm font-black leading-relaxed"
+            className="text-base font-black leading-relaxed tracking-wide"
             style={{ color: 'var(--color-award)' }}
           >
             {fj.answerText}
@@ -136,7 +152,7 @@ export const FinalJeopardyHostControls: React.FC = () => {
 
       {/* ── Teams Final Wager & Adjudication Cards ── */}
       {teams.length > 8 && (
-        <div className="relative">
+        <div className="relative shrink-0">
           <Search className="w-3.5 h-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
@@ -153,7 +169,7 @@ export const FinalJeopardyHostControls: React.FC = () => {
       <motion.div
         layoutScroll
         className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 ${
-          teams.length > 8 ? 'max-h-64 overflow-y-auto pr-1' : ''
+          teams.length > 8 ? 'flex-1 min-h-0 overflow-y-auto pr-1' : 'shrink-0'
         }`}
         style={{ scrollbarWidth: 'thin' }}
       >
