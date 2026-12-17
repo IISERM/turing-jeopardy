@@ -44,7 +44,7 @@ export const FinalJeopardyClueView: React.FC<FinalJeopardyClueViewProps> = ({
               style={{ background: 'rgba(0,0,0,0.4)' }}
             >
               <div
-                className="h-full transition-[width,background-color] duration-500 ease-linear"
+                className="h-full"
                 style={{ width: `${timerPct}%`, background: timerBarColor }}
               />
             </motion.div>
