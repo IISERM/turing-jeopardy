@@ -19,9 +19,9 @@ export const FinalJeopardyHostControls: React.FC = () => {
     pack,
     teams,
     finalPhase,
-    finalTimerSeconds,
-    finalTimerMax,
-    finalTimerRunning,
+    finalTimerSeconds = 40,
+    finalTimerMax = 40,
+    finalTimerRunning = false,
     setFinalPhase,
     toggleTimer,
     resetFinalTimer,
@@ -81,15 +81,15 @@ export const FinalJeopardyHostControls: React.FC = () => {
         </div>
       </div>
 
-      {/* ── Category Preview & Host-Controlled 30s Timer ── */}
+      {/* ── Category Preview & Host-Controlled 40s Timer ── */}
       <FinalJeopardyTimerBar
         categoryTitle={fj.categoryTitle}
         isCluePhase={finalPhase === 'CLUE_THINK'}
-        timerSeconds={finalTimerSeconds ?? 30}
-        timerMax={finalTimerMax ?? 30}
+        timerSeconds={finalTimerSeconds ?? 40}
+        timerMax={finalTimerMax ?? 40}
         timerRunning={!!finalTimerRunning}
         onToggleTimer={toggleTimer}
-        onResetTimer={() => resetFinalTimer(30)}
+        onResetTimer={() => resetFinalTimer(40)}
       />
 
       {/* ── Final Clue & Secret Answer Split ── */}

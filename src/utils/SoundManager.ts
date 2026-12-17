@@ -1,27 +1,39 @@
 import { SoundEffectKey } from '../types/game';
 
 interface SoundConfig {
-  src: string;
+  src?: string;
   loop?: boolean;
+  /** Relative gain multiplier (0..1) to normalize perceived loudness across clips. */
+  gain?: number;
+  /** Allow overlapping playback via cloned audio elements (for rapid one-shot SFX). */
+  polyphonic?: boolean;
+  /** Temporarily disabled or held back until asset is provided. */
+  disabled?: boolean;
 }
 
 const SOUND_MAP: Record<SoundEffectKey, SoundConfig> = {
-  intro_theme: { src: '/audio/intro_theme.mp3', loop: true },
-  category_reveal: { src: '/audio/category_reveal.mp3' },
-  tile_select: { src: '/audio/tile_select.mp3' },
-  daily_double: { src: '/audio/daily_double.mp3' },
-  timer_tick: { src: '/audio/timer_tick.mp3' },
-  times_up: { src: '/audio/times_up.mp3' },
-  correct: { src: '/audio/correct.mp3' },
-  wrong: { src: '/audio/wrong.mp3' },
-  final_think: { src: '/audio/final_think.mp3', loop: false },
-  buzz: { src: '/audio/buzz.mp3' },
+  intro_theme:     { loop: true, disabled: true },
+  category_reveal: { src: '/audio/category-reveal.mp3', gain: 0.85, polyphonic: true },
+  tile_select:     { src: '/audio/clue-open.mp3', gain: 1.0, polyphonic: true },
+  daily_double:    { gain: 0.85 },
+  timer_tick:      { src: '/audio/10-sec-timer.mp3', gain: 0.75 },
+  times_up:        { gain: 0.75 },
+  correct:         { src: '/audio/correct.mp3', gain: 0.65, polyphonic: true },
+  wrong:           { src: '/audio/wrong.mp3', gain: 0.9, polyphonic: true },
+  final_think:     { src: '/audio/40-sec-timer.mp3', loop: false, gain: 0.75 },
+  buzz:            { disabled: true },
 };
 
 const BG_MUSIC_KEYS: SoundEffectKey[] = ['intro_theme', 'final_think'];
 
+interface ActiveClone {
+  key: SoundEffectKey;
+  el: HTMLAudioElement;
+}
+
 class SoundManager {
   private audioElements: Partial<Record<SoundEffectKey, HTMLAudioElement>> = {};
+  private activeClones: ActiveClone[] = [];
   private audioCtx: AudioContext | null = null;
   private masterGainNode: GainNode | null = null;
   private masterVolume = 0.85;
@@ -30,18 +42,25 @@ class SoundManager {
   private activeGainNodes: GainNode[] = [];
   private bgOscillators: OscillatorNode[] = [];
   private bgGainNodes: GainNode[] = [];
-  private activeTimeouts: ReturnType<typeof setTimeout>[] = [];
   private playSessionId = 0;
 
   constructor() {
     if (typeof window !== 'undefined') {
       (Object.keys(SOUND_MAP) as SoundEffectKey[]).forEach((key) => {
-        const audio = new Audio(SOUND_MAP[key].src);
-        audio.loop = !!SOUND_MAP[key].loop;
+        const cfg = SOUND_MAP[key];
+        if (!cfg.src || cfg.disabled) return;
+        const audio = new Audio(cfg.src);
+        audio.loop = !!cfg.loop;
         audio.preload = 'auto';
         this.audioElements[key] = audio;
       });
     }
+  }
+
+  private getEffectiveVolume(key?: SoundEffectKey): number {
+    if (this.isMuted || this.masterVolume <= 0.01) return 0;
+    const gain = key ? (SOUND_MAP[key]?.gain ?? 1) : 1;
+    return Math.max(0, Math.min(1, this.masterVolume * gain));
   }
 
   private getAudioContext(): AudioContext | null {
@@ -55,17 +74,14 @@ class SoundManager {
     if (!this.masterGainNode && this.audioCtx) {
       this.masterGainNode = this.audioCtx.createGain();
       this.masterGainNode.connect(this.audioCtx.destination);
-      this.updateMasterGain();
     }
-    if (this.audioCtx.state === 'suspended' && !this.isMuted && this.masterVolume > 0.01) {
-      this.audioCtx.resume().catch(() => {});
-    }
+    this.updateMasterGain();
     return this.audioCtx;
   }
 
   private updateMasterGain() {
     if (!this.masterGainNode || !this.audioCtx) return;
-    const effectiveVolume = this.isMuted || this.masterVolume <= 0.01 ? 0 : this.masterVolume;
+    const effectiveVolume = this.getEffectiveVolume();
     this.masterGainNode.gain.cancelScheduledValues(0);
     this.masterGainNode.gain.setValueAtTime(effectiveVolume, this.audioCtx.currentTime);
 
@@ -73,45 +89,60 @@ class SoundManager {
       if (this.audioCtx.state === 'running') {
         this.audioCtx.suspend().catch(() => {});
       }
-    } else {
-      if (this.audioCtx.state === 'suspended') {
-        this.audioCtx.resume().catch(() => {});
-      }
+    } else if (this.audioCtx.state === 'suspended') {
+      this.audioCtx.resume().catch(() => {});
     }
   }
 
-  public setVolume(volume: number, muted: boolean) {
-    this.masterVolume = Math.max(0, Math.min(1, volume));
-    this.isMuted = muted || this.masterVolume <= 0.01;
+  private seekAndPlay(
+    audio: HTMLAudioElement,
+    key: SoundEffectKey,
+    offsetSec: number,
+    sessionId: number
+  ) {
+    audio.volume = this.getEffectiveVolume(key);
 
-    const effectiveVolume = this.isMuted ? 0 : this.masterVolume;
-    Object.values(this.audioElements).forEach((audio) => {
-      if (audio) {
-        audio.volume = effectiveVolume;
-      }
-    });
+    const startPlayback = () => {
+      if (this.playSessionId !== sessionId) return;
+      if (this.isMuted || this.masterVolume <= 0.01) return;
+      audio.play().catch((err: unknown) => {
+        if (err instanceof Error && err.name === 'AbortError') return;
+        if (this.playSessionId !== sessionId) return;
+        if (this.isMuted || this.masterVolume <= 0.01) return;
+        this.playSynthFallback(key, sessionId);
+      });
+    };
 
-    this.updateMasterGain();
+    if (offsetSec <= 0) {
+      audio.currentTime = 0;
+      startPlayback();
+      return;
+    }
+
+    // Seeking before metadata loads can be ignored; mute briefly until loadedmetadata seeks.
+    if (audio.readyState >= 1) {
+      audio.currentTime = offsetSec;
+      startPlayback();
+    } else {
+      audio.volume = 0;
+      const onMeta = () => {
+        audio.removeEventListener('loadedmetadata', onMeta);
+        if (this.playSessionId !== sessionId) return;
+        audio.currentTime = Math.min(offsetSec, audio.duration || offsetSec);
+        audio.volume = this.getEffectiveVolume(key);
+      };
+      audio.addEventListener('loadedmetadata', onMeta, { once: true });
+      startPlayback();
+    }
   }
 
-  public stopAll() {
-    this.playSessionId++;
+  private stopElement(audio: HTMLAudioElement) {
+    audio.pause();
+    audio.currentTime = 0;
+  }
 
-    // Pause, rewind, and zero all HTML5 audio elements
-    Object.values(this.audioElements).forEach((audio) => {
-      if (audio) {
-        audio.pause();
-        audio.currentTime = 0;
-        audio.volume = 0;
-      }
-    });
-
-    // Clear all scheduled timers
-    this.activeTimeouts.forEach((id) => clearTimeout(id));
-    this.activeTimeouts = [];
-
-    // Stop and disconnect all active synth oscillators
-    this.activeOscillators.forEach((osc) => {
+  private clearNodes(oscillators: OscillatorNode[], gains: GainNode[]) {
+    oscillators.forEach((osc) => {
       try {
         osc.stop(0);
       } catch {}
@@ -119,21 +150,68 @@ class SoundManager {
         osc.disconnect();
       } catch {}
     });
-    this.activeOscillators = [];
-    this.bgOscillators = [];
-
-    // Zero and disconnect all note gain nodes
-    this.activeGainNodes.forEach((gain) => {
+    gains.forEach((gain) => {
       try {
         gain.gain.cancelScheduledValues(0);
         gain.gain.setValueAtTime(0, 0);
         gain.disconnect();
       } catch {}
     });
+  }
+
+  public setVolume(volume: number, muted: boolean) {
+    this.masterVolume = Math.max(0, Math.min(1, volume));
+    this.isMuted = muted || this.masterVolume <= 0.01;
+
+    (Object.keys(this.audioElements) as SoundEffectKey[]).forEach((key) => {
+      const audio = this.audioElements[key];
+      if (audio) {
+        audio.volume = this.getEffectiveVolume(key);
+      }
+    });
+
+    this.activeClones.forEach(({ key, el }) => {
+      el.volume = this.getEffectiveVolume(key);
+    });
+
+    if (typeof document !== 'undefined') {
+      const domVolume = this.getEffectiveVolume();
+      document.querySelectorAll('audio').forEach((el) => {
+        el.volume = domVolume;
+      });
+    }
+
+    this.updateMasterGain();
+  }
+
+  public stopAll() {
+    this.playSessionId++;
+
+    Object.values(this.audioElements).forEach((audio) => {
+      if (audio) {
+        this.stopElement(audio);
+        audio.volume = 0;
+      }
+    });
+
+    this.activeClones.forEach(({ el }) => {
+      this.stopElement(el);
+      el.volume = 0;
+    });
+    this.activeClones = [];
+
+    if (typeof document !== 'undefined') {
+      document.querySelectorAll('audio').forEach((el) => {
+        if (!el.paused) el.pause();
+      });
+    }
+
+    this.clearNodes(this.activeOscillators, this.activeGainNodes);
+    this.activeOscillators = [];
+    this.bgOscillators = [];
     this.activeGainNodes = [];
     this.bgGainNodes = [];
 
-    // Completely zero master gain and suspend AudioContext
     if (this.masterGainNode && this.audioCtx) {
       this.masterGainNode.gain.cancelScheduledValues(0);
       this.masterGainNode.gain.setValueAtTime(0, this.audioCtx.currentTime);
@@ -143,7 +221,7 @@ class SoundManager {
     }
   }
 
-  /** Pause any active background music audio elements and DOM <audio> tags */
+  /** Pause active background music elements and DOM <audio> tags without touching one-shots. */
   public pauseBackgroundMusic() {
     BG_MUSIC_KEYS.forEach((key) => {
       const audio = this.audioElements[key];
@@ -160,44 +238,76 @@ class SoundManager {
       });
     }
 
-    this.bgOscillators.forEach((osc) => {
-      try {
-        osc.stop(0);
-      } catch {}
-      try {
-        osc.disconnect();
-      } catch {}
-    });
+    this.clearNodes(this.bgOscillators, this.bgGainNodes);
     this.bgOscillators = [];
-
-    this.bgGainNodes.forEach((gain) => {
-      try {
-        gain.gain.cancelScheduledValues(0);
-        gain.gain.setValueAtTime(0, 0);
-        gain.disconnect();
-      } catch {}
-    });
     this.bgGainNodes = [];
   }
 
-  public play(key: SoundEffectKey, stopAllFirst = false) {
+  public pause(key: SoundEffectKey) {
+    const audio = this.audioElements[key];
+    if (audio && !audio.paused) {
+      audio.pause();
+    }
+  }
+
+  public resume(key: SoundEffectKey, fallbackOffsetSec?: number) {
+    const cfg = SOUND_MAP[key];
+    if (!cfg || cfg.disabled) return;
+    if (this.isMuted || this.masterVolume <= 0.01) return;
+
+    const audio = this.audioElements[key];
+    if (!audio) return;
+
+    const targetOffset =
+      fallbackOffsetSec !== undefined &&
+      (audio.currentTime === 0 ||
+        audio.ended ||
+        Math.abs(audio.currentTime - fallbackOffsetSec) > 0.75)
+        ? fallbackOffsetSec
+        : audio.currentTime;
+
+    this.seekAndPlay(audio, key, targetOffset, this.playSessionId);
+  }
+
+  public stop(key: SoundEffectKey) {
+    const audio = this.audioElements[key];
+    if (audio) {
+      this.stopElement(audio);
+    }
+    this.activeClones = this.activeClones.filter((entry) => {
+      if (entry.key !== key) return true;
+      this.stopElement(entry.el);
+      return false;
+    });
+  }
+
+  public play(key: SoundEffectKey, stopAllFirst = false, startOffsetSec = 0) {
     if (stopAllFirst) this.stopAll();
+
+    const cfg = SOUND_MAP[key];
+    if (!cfg || cfg.disabled) return;
     if (this.isMuted || this.masterVolume <= 0.01) return;
 
     const currentSession = this.playSessionId;
-    const audio = this.audioElements[key];
+    const baseAudio = this.audioElements[key];
 
-    if (audio) {
-      audio.volume = this.isMuted ? 0 : this.masterVolume;
-      audio.currentTime = 0;
-      audio.play().catch((err: unknown) => {
-        if (err instanceof Error && err.name === 'AbortError') return;
-        if (this.playSessionId !== currentSession) return;
-        if (this.isMuted || this.masterVolume <= 0.01) return;
+    if (baseAudio) {
+      // Clone polyphonic one-shots when already playing so rapid triggers don't clip previous tails.
+      if (cfg.polyphonic && !baseAudio.paused && !baseAudio.ended && baseAudio.currentTime > 0) {
+        const clone = baseAudio.cloneNode() as HTMLAudioElement;
+        const entry: ActiveClone = { key, el: clone };
+        const cleanup = () => {
+          this.activeClones = this.activeClones.filter((c) => c !== entry);
+        };
+        clone.addEventListener('ended', cleanup, { once: true });
+        clone.addEventListener('error', cleanup, { once: true });
+        this.activeClones.push(entry);
+        this.seekAndPlay(clone, key, startOffsetSec, currentSession);
+        return;
+      }
 
-        this.playSynthFallback(key, currentSession);
-      });
-    } else {
+      this.seekAndPlay(baseAudio, key, startOffsetSec, currentSession);
+    } else if (!cfg.src) {
       this.playSynthFallback(key, currentSession);
     }
   }
@@ -214,7 +324,7 @@ class SoundManager {
     }
 
     const now = ctx.currentTime;
-    const noteBaseGain = 0.35;
+    const noteBaseGain = 0.35 * (SOUND_MAP[key]?.gain ?? 1);
 
     const playTone = (
       freq: number,
@@ -295,15 +405,13 @@ class SoundManager {
         playTone(196, 0.22, 0.25, 'sawtooth');
         playTone(146.83, 0.44, 0.5, 'sawtooth');
         break;
-      case 'intro_theme':
       case 'final_think':
         [523.25, 392, 440, 349.23].forEach((f, i) =>
           playTone(f, i * 0.25, 0.22, 'triangle')
         );
         break;
+      case 'intro_theme':
       case 'buzz':
-        playTone(659.25, 0, 0.14, 'square');
-        playTone(987.77, 0.06, 0.26, 'triangle');
         break;
     }
   }

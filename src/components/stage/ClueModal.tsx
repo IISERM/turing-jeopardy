@@ -1,7 +1,8 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
-import { Volume2, Timer, CheckCircle2 } from 'lucide-react';
+import { Timer, CheckCircle2 } from 'lucide-react';
+import { ClueAudioPlayer } from './ClueAudioPlayer';
 import { DailyDoubleBanner } from './DailyDoubleBanner';
 import { StageBuzzerBanner } from './StageBuzzerBanner';
 import { getSortedTeamsWithRank } from '../../utils/teams';
@@ -137,12 +138,7 @@ export const ClueModal: React.FC<ClueModalProps> = ({
               {clue.imageUrl && (
                 <img src={clue.imageUrl} alt="Clue visual" className="max-h-[340px] rounded-xl object-contain" style={{ border: '2px solid rgba(255,255,255,0.15)' }} />
               )}
-              {clue.audioUrl && (
-                <div className="flex items-center gap-3 px-6 py-3 rounded-full" style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.15)' }}>
-                  <Volume2 className="w-6 h-6 animate-pulse" style={{ color: '#FFFFFF' }} />
-                  <audio controls autoPlay src={clue.audioUrl} className="h-10" />
-                </div>
-              )}
+              {clue.audioUrl && <ClueAudioPlayer src={clue.audioUrl} />}
             </div>
           )}
         </div>

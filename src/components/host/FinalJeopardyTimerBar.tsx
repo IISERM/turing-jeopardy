@@ -77,7 +77,7 @@ export const FinalJeopardyTimerBar: React.FC<FinalJeopardyTimerBarProps> = ({
           type="button"
           onClick={onResetTimer}
           disabled={!canReset}
-          aria-label="Reset Final Jeopardy timer to 30 seconds"
+          aria-label={`Reset Final Jeopardy timer to ${timerMax} seconds`}
           className="px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1 transition-colors disabled:opacity-30 bg-neutral-btn hover:bg-neutral-btn-hover text-white/75"
         >
           <RotateCcw className="w-3 h-3" />

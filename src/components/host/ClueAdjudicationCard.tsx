@@ -72,23 +72,26 @@ export const ClueAdjudicationCard: React.FC<ClueAdjudicationCardProps> = ({ buzz
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             onClick={() => startTimer(5)}
+            disabled={phase !== 'CLUE_OPEN'}
             aria-label="Start 5 second timer"
-            className="px-3 py-1 rounded-full text-xs font-semibold transition-colors bg-neutral-btn hover:bg-neutral-btn-hover text-white/80"
+            className="px-3 py-1 rounded-full text-xs font-semibold transition-colors disabled:opacity-35 disabled:pointer-events-none bg-neutral-btn hover:bg-neutral-btn-hover text-white/80"
           >
             5s
           </button>
           <button
             onClick={() => startTimer(10)}
+            disabled={phase !== 'CLUE_OPEN'}
             aria-label="Start 10 second timer"
-            className="px-3 py-1 rounded-full text-xs font-semibold transition-colors bg-neutral-btn hover:bg-neutral-btn-hover text-white/80"
+            className="px-3 py-1 rounded-full text-xs font-semibold transition-colors disabled:opacity-35 disabled:pointer-events-none bg-neutral-btn hover:bg-neutral-btn-hover text-white/80"
           >
             10s
           </button>
           <button
             onClick={toggleTimer}
+            disabled={phase !== 'CLUE_OPEN'}
             aria-label={timerRunning ? 'Pause timer' : 'Start timer'}
             aria-live="polite"
-            className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 transition-colors ${
+            className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 transition-colors disabled:opacity-35 disabled:pointer-events-none ${
               timerRunning
                 ? 'bg-amber-500/20 text-daily-double'
                 : 'bg-neutral-btn text-white'

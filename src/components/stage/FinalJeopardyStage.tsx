@@ -7,9 +7,9 @@ import { FinalJeopardyClueView } from './FinalJeopardyClueView';
 export const FinalJeopardyStage: React.FC = () => {
   const pack = useGameStore((state) => state.pack);
   const finalPhase = useGameStore((state) => state.finalPhase);
-  const finalTimerSeconds = useGameStore((state) => state.finalTimerSeconds ?? 30);
-  const finalTimerMax = useGameStore((state) => state.finalTimerMax ?? 30);
-  const finalTimerRunning = useGameStore((state) => state.finalTimerRunning ?? false);
+  const finalTimerSeconds = useGameStore((state) => state.finalTimerSeconds ?? 40);
+  const finalTimerMax = useGameStore((state) => state.finalTimerMax ?? 40);
+  const finalTimerRunning = useGameStore((state) => Boolean(state.finalTimerRunning));
 
   const fj = pack.finalJeopardy;
   const resolvedPhase = finalPhase ?? 'TITLE';

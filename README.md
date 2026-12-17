@@ -143,15 +143,15 @@ npm run preview
 | **Spacebar** | `/host` (Clue Open) | Start / pause clue countdown timer |
 | **`B`** | `/host` | Manually arm / open LAN buzzers |
 | **`R`** | `/host` | Manually reset LAN buzzer queue to idle |
-| **`1`** | `/host` | Play Intro Theme (loopable) |
+| **`1`** | `/host` | Intro Theme *(temporarily disabled)* |
 | **`2`** | `/host` | Play Category Reveal SFX |
-| **`3`** | `/host` | Play Clue Tile Select SFX |
+| **`3`** | `/host` | Play Clue Open SFX |
 | **`4`** | `/host` | Play Daily Double Fanfare |
-| **`5`** | `/host` | Play Timer Tick SFX |
+| **`5`** | `/host` | Play 10s Clue Timer Track |
 | **`6`** | `/host` | Play Correct Answer Chime |
 | **`7`** | `/host` | Play Incorrect Answer Buzzer |
-| **`8`** | `/host` | Play Final Jeopardy Think Music (30s) |
-| **`Esc`** | `/host` | Emergency silence — immediately stop all audio |
+| **`8`** | `/host` | Play Final Jeopardy Think Music (40s) |
+| **`Esc`** | `/host` | Emergency off switch — immediately stop all audio |
 
 ---
 
@@ -243,8 +243,9 @@ Question packs are clean, portable JSON files. A sample question pack is provide
 
 ## Acknowledgments & Third-Party Licenses
 
+- **Original Audio & SFX (`public/audio/`):** Composed and produced by **Vedant Moharir** (© 2026 Vedant Moharir), licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/) — see [public/audio/LICENSE](public/audio/LICENSE).
 - **Buzzer System:** Adapted from [Zenith Buzzer](https://github.com/Mohammed-Asfar/zenith-buzzer) by Mohammed Asfar, licensed under the MIT License. Modified to run as a standalone Socket.IO service integrated directly into the Turing Jeopardy host board.
 
 ## License
 
-Created by **Turing Club**. Released under the MIT License.
+Created by **Turing Club**. Source code is released under the [MIT License](LICENSE); original audio assets in `public/audio/` are licensed separately under **CC BY 4.0**.
