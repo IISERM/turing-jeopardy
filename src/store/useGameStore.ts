@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
+  AudioCommand,
   GameState,
   QuestionPack,
   RoundType,
@@ -17,6 +18,60 @@ import { MAX_TEAMS, TEAM_COLORS } from '../utils/teams';
 
 const CHANNEL_NAME = 'turing_jeopardy_sync';
 const channel = typeof window !== 'undefined' ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+const CLUE_TIMER_SECONDS = 10;
+const FINAL_TIMER_SECONDS = 40;
+
+// Single-machine global audio routing: HostView owns playback when open; StageView falls back if standalone.
+let audioRole: 'host' | 'stage' = 'host';
+let remoteHostActive = false;
+
+const executeLocalAudio = (cmd: AudioCommand) => {
+  switch (cmd.kind) {
+    case 'play':
+      soundManager.play(cmd.key, cmd.stopAll, cmd.startOffsetSec ?? 0);
+      break;
+    case 'pause':
+      soundManager.pause(cmd.key);
+      break;
+    case 'resume':
+      soundManager.resume(cmd.key, cmd.startOffsetSec);
+      break;
+    case 'stop':
+      soundManager.stop(cmd.key);
+      break;
+    case 'pauseBg':
+      soundManager.pauseBackgroundMusic();
+      break;
+    case 'stopAll':
+      soundManager.stopAll();
+      break;
+  }
+};
+
+/**
+ * Registers the current window's audio ownership role and returns a cleanup callback.
+ * Ensures audio plays once globally on the machine regardless of which panel triggers an action.
+ */
+export function registerAudioRole(role: 'host' | 'stage'): () => void {
+  audioRole = role;
+  if (role === 'host') {
+    remoteHostActive = false;
+    channel?.postMessage({ type: 'AUDIO_HOST_PRESENCE', active: true } satisfies SyncMessage);
+    const onUnload = () => {
+      channel?.postMessage({ type: 'AUDIO_HOST_PRESENCE', active: false } satisfies SyncMessage);
+    };
+    window.addEventListener('beforeunload', onUnload);
+    return () => {
+      window.removeEventListener('beforeunload', onUnload);
+      channel?.postMessage({ type: 'AUDIO_HOST_PRESENCE', active: false } satisfies SyncMessage);
+    };
+  }
+
+  remoteHostActive = false;
+  channel?.postMessage({ type: 'AUDIO_HOST_PING' } satisfies SyncMessage);
+  return () => {};
+}
 
 const DEFAULT_TEAMS: Team[] = [
   { id: 't1', name: 'Team Enigma', color: '#06b6d4', score: 0 },
@@ -38,6 +93,7 @@ export interface GameActions {
   startTimer: (seconds?: number) => void;
   toggleTimer: () => void;
   tickTimer: () => void;
+  tickFinalTimer: () => void;
   addTeam: (name: string, color: string) => void;
   removeTeam: (id: string) => void;
   updateTeam: (id: string, updates: Partial<Team>) => void;
@@ -65,6 +121,8 @@ const initialState: GameState = {
   boardControlTeamId: 't1',
   activeClue: null,
   finalPhase: null,
+  finalTimerSeconds: FINAL_TIMER_SECONDS,
+  finalTimerRunning: false,
   masterVolume: 0.85,
   isMuted: false,
   history: [],
@@ -98,16 +156,35 @@ export const useGameStore = create<GameState & GameActions>()(
         channel?.postMessage({ type: 'STATE_UPDATE', payload: partial } satisfies SyncMessage);
       };
 
-      const playAndBroadcastSfx = (key: SoundEffectKey, stopAll = false) => {
-        soundManager.play(key, stopAll);
-        channel?.postMessage({ type: 'PLAY_SFX', payload: { key, stopAll } } satisfies SyncMessage);
+      const dispatchAudio = (cmd: AudioCommand) => {
+        if (audioRole === 'stage' && remoteHostActive) {
+          channel?.postMessage({ type: 'AUDIO_CMD', payload: cmd } satisfies SyncMessage);
+          if (cmd.kind === 'stopAll') soundManager.stopAll();
+          if (cmd.kind === 'pauseBg') soundManager.pauseBackgroundMusic();
+          return;
+        }
+
+        executeLocalAudio(cmd);
+
+        // Keep Stage DOM <audio> clue playback in sync on stopAll / pauseBg.
+        if (audioRole === 'host') {
+          if (cmd.kind === 'stopAll' || (cmd.kind === 'play' && cmd.stopAll)) {
+            channel?.postMessage({ type: 'STOP_ALL_SFX' } satisfies SyncMessage);
+          } else if (cmd.kind === 'pauseBg') {
+            channel?.postMessage({ type: 'PAUSE_BG_AUDIO' } satisfies SyncMessage);
+          }
+        }
       };
+
+      const playSfx = (key: SoundEffectKey, stopAll = false, startOffsetSec = 0) =>
+        dispatchAudio({ kind: 'play', key, stopAll, startOffsetSec });
 
       return {
         ...initialState,
 
         loadPack: (pack) => {
           const { history } = get();
+          dispatchAudio({ kind: 'stopAll' });
           const evt = createHistoryEvent('GAME_RESET', 'Question Pack Loaded', `Loaded pack: ${pack.title}`);
           broadcastState({
             pack,
@@ -116,14 +193,17 @@ export const useGameStore = create<GameState & GameActions>()(
             answeredClueIds: {},
             activeClue: null,
             finalPhase: null,
+            finalTimerSeconds: FINAL_TIMER_SECONDS,
+            finalTimerRunning: false,
             history: appendHistory(history, evt),
           });
         },
 
         setRound: (round) => {
-          const { pack, history } = get();
-          const catCount = getRoundCategories(pack, round).length;
+          const { history } = get();
           const label = getRoundHistoryLabel(round);
+          dispatchAudio({ kind: 'stop', key: 'timer_tick' });
+          dispatchAudio({ kind: 'stop', key: 'final_think' });
           const evt = createHistoryEvent('ROUND_CHANGED', 'Round Transition', `Switched to ${label}`, {
             badge: getRoundBadge(round),
           });
@@ -132,25 +212,28 @@ export const useGameStore = create<GameState & GameActions>()(
             revealedCategoryCount: round === 'final' ? 1 : 0,
             activeClue: null,
             finalPhase: round === 'final' ? 'CATEGORY' : null,
+            finalTimerSeconds: FINAL_TIMER_SECONDS,
+            finalTimerRunning: false,
             history: appendHistory(history, evt),
           });
-          if (catCount > 0 && round !== 'final') playAndBroadcastSfx('category_reveal');
         },
 
         revealNextCategory: () => {
           const { currentRound, pack, revealedCategoryCount } = get();
           const max = getRoundCategories(pack, currentRound).length;
           if (revealedCategoryCount < max) {
-            playAndBroadcastSfx('category_reveal');
+            playSfx('category_reveal');
             broadcastState({ revealedCategoryCount: revealedCategoryCount + 1 });
           }
         },
 
         revealAllCategories: () => {
-          const { currentRound, pack } = get();
+          const { currentRound, pack, revealedCategoryCount } = get();
           const max = getRoundCategories(pack, currentRound).length;
-          playAndBroadcastSfx('category_reveal');
-          broadcastState({ revealedCategoryCount: max });
+          if (revealedCategoryCount < max) {
+            playSfx('category_reveal');
+            broadcastState({ revealedCategoryCount: max });
+          }
         },
 
         selectClue: (categoryId, clueId) => {
@@ -160,8 +243,11 @@ export const useGameStore = create<GameState & GameActions>()(
           const clue = category?.clues.find((cl) => cl.id === clueId);
           if (!category || !clue) return;
 
+          dispatchAudio({ kind: 'stop', key: 'timer_tick' });
+          dispatchAudio({ kind: 'stop', key: 'final_think' });
+
           const isDD = !!clue.isDailyDouble;
-          playAndBroadcastSfx(isDD ? 'daily_double' : 'tile_select');
+          playSfx(isDD ? 'daily_double' : 'tile_select');
           const evt = createHistoryEvent(
             'CLUE_SELECTED',
             isDD ? 'Daily Double Picked' : 'Clue Picked',
@@ -181,8 +267,8 @@ export const useGameStore = create<GameState & GameActions>()(
               wager: null,
               answeringTeamId: null,
               deductedTeamIds: [],
-              timerSeconds: 10,
-              timerMax: 10,
+              timerSeconds: CLUE_TIMER_SECONDS,
+              timerMax: CLUE_TIMER_SECONDS,
               timerRunning: false,
             },
             history: appendHistory(history, evt),
@@ -192,7 +278,7 @@ export const useGameStore = create<GameState & GameActions>()(
         setDailyDoubleWager: (wager) => {
           const { activeClue, history } = get();
           if (!activeClue) return;
-          playAndBroadcastSfx('tile_select');
+          playSfx('tile_select');
           const evt = createHistoryEvent(
             'WAGER_PLACED',
             'Daily Double Wager',
@@ -200,7 +286,14 @@ export const useGameStore = create<GameState & GameActions>()(
             { badge: `${wager} PTS`, points: wager }
           );
           broadcastState({
-            activeClue: { ...activeClue, wager, phase: 'CLUE_OPEN', timerSeconds: 15, timerMax: 15 },
+            activeClue: {
+              ...activeClue,
+              wager,
+              phase: 'CLUE_OPEN',
+              timerSeconds: CLUE_TIMER_SECONDS,
+              timerMax: CLUE_TIMER_SECONDS,
+              timerRunning: false,
+            },
             history: appendHistory(history, evt),
           });
         },
@@ -208,6 +301,7 @@ export const useGameStore = create<GameState & GameActions>()(
         revealClueAnswer: () => {
           const { activeClue, history } = get();
           if (!activeClue) return;
+          dispatchAudio({ kind: 'stop', key: 'timer_tick' });
           const evt = createHistoryEvent(
             'ANSWER_REVEALED',
             'Answer Revealed',
@@ -222,6 +316,8 @@ export const useGameStore = create<GameState & GameActions>()(
         closeActiveClue: (markPassed = false) => {
           const { activeClue, answeredClueIds, history } = get();
           if (!activeClue) return;
+          dispatchAudio({ kind: 'stop', key: 'timer_tick' });
+          dispatchAudio({ kind: 'pauseBg' });
           const updatedAnswered = markPassed
             ? { ...answeredClueIds, [activeClue.clue.id]: 'PASSED' }
             : answeredClueIds;
@@ -252,8 +348,10 @@ export const useGameStore = create<GameState & GameActions>()(
             t.id === teamId ? { ...t, score: t.score + delta, lastDelta: delta, lastDeltaTimestamp: now } : t
           );
 
+          dispatchAudio({ kind: 'stop', key: 'timer_tick' });
+
           if (isCorrect) {
-            playAndBroadcastSfx('correct', true);
+            playSfx('correct', true);
             const evt = createHistoryEvent(
               'POINTS_AWARDED',
               'Points Awarded',
@@ -274,7 +372,7 @@ export const useGameStore = create<GameState & GameActions>()(
               history: appendHistory(history, evt),
             });
           } else {
-            playAndBroadcastSfx('wrong');
+            playSfx('wrong');
             const evt = createHistoryEvent(
               'POINTS_DEDUCTED',
               'Points Deducted',
@@ -299,10 +397,11 @@ export const useGameStore = create<GameState & GameActions>()(
           }
         },
 
-        startTimer: (seconds = 10) => {
+        startTimer: (seconds = CLUE_TIMER_SECONDS) => {
           const { activeClue } = get();
-          if (!activeClue) return;
-          playAndBroadcastSfx('timer_tick');
+          if (!activeClue || activeClue.phase !== 'CLUE_OPEN') return;
+          const offsetSec = Math.max(0, CLUE_TIMER_SECONDS - seconds);
+          playSfx('timer_tick', false, offsetSec);
           broadcastState({
             activeClue: { ...activeClue, timerSeconds: seconds, timerMax: seconds, timerRunning: true },
           });
@@ -310,19 +409,40 @@ export const useGameStore = create<GameState & GameActions>()(
 
         toggleTimer: () => {
           const { activeClue } = get();
-          if (!activeClue) return;
-          broadcastState({ activeClue: { ...activeClue, timerRunning: !activeClue.timerRunning } });
+          if (!activeClue || activeClue.phase !== 'CLUE_OPEN') return;
+
+          if (activeClue.timerRunning) {
+            dispatchAudio({ kind: 'pause', key: 'timer_tick' });
+            broadcastState({ activeClue: { ...activeClue, timerRunning: false } });
+            return;
+          }
+
+          if (activeClue.timerSeconds <= 0) return;
+          const offsetSec = Math.max(0, CLUE_TIMER_SECONDS - activeClue.timerSeconds);
+          dispatchAudio({ kind: 'resume', key: 'timer_tick', startOffsetSec: offsetSec });
+          broadcastState({ activeClue: { ...activeClue, timerRunning: true } });
         },
 
         tickTimer: () => {
           const { activeClue } = get();
           if (!activeClue || !activeClue.timerRunning) return;
           if (activeClue.timerSeconds <= 1) {
-            playAndBroadcastSfx('times_up', true);
+            // Let the 10-sec-timer.mp3 10+s ending tail play out naturally instead of interrupting it.
             broadcastState({ activeClue: { ...activeClue, timerSeconds: 0, timerRunning: false } });
           } else {
-            playAndBroadcastSfx('timer_tick');
             broadcastState({ activeClue: { ...activeClue, timerSeconds: activeClue.timerSeconds - 1 } });
+          }
+        },
+
+        tickFinalTimer: () => {
+          const { currentRound, finalPhase, finalTimerRunning, finalTimerSeconds } = get();
+          if (currentRound !== 'final' || finalPhase !== 'CLUE_THINK' || !finalTimerRunning) return;
+          const current = finalTimerSeconds ?? FINAL_TIMER_SECONDS;
+          if (current <= 1) {
+            // Keep 40-sec-timer.mp3 running through its ~5s decay/outro tail until 45s.
+            broadcastState({ finalTimerSeconds: 0, finalTimerRunning: false });
+          } else {
+            broadcastState({ finalTimerSeconds: current - 1 });
           }
         },
 
@@ -414,7 +534,11 @@ export const useGameStore = create<GameState & GameActions>()(
 
         setFinalPhase: (finalPhase) => {
           const { history } = get();
-          if (finalPhase === 'CLUE_THINK') playAndBroadcastSfx('final_think', true);
+          if (finalPhase === 'CLUE_THINK') {
+            playSfx('final_think', true);
+          } else {
+            dispatchAudio({ kind: 'stop', key: 'final_think' });
+          }
           const phaseLabels: Record<NonNullable<typeof finalPhase>, string> = {
             CATEGORY: 'Category',
             WAGER: 'Wagers',
@@ -432,21 +556,27 @@ export const useGameStore = create<GameState & GameActions>()(
             : null;
           broadcastState({
             finalPhase,
+            finalTimerSeconds: FINAL_TIMER_SECONDS,
+            finalTimerRunning: finalPhase === 'CLUE_THINK',
             ...(evt ? { history: appendHistory(history, evt) } : {}),
           });
         },
 
-        triggerSfx: (key, stopAll = false) => playAndBroadcastSfx(key, stopAll),
+        triggerSfx: (key, stopAll = false) => playSfx(key, stopAll),
 
         triggerBuzzAudio: () => {
-          soundManager.pauseBackgroundMusic();
-          channel?.postMessage({ type: 'PAUSE_BG_AUDIO' } satisfies SyncMessage);
-          playAndBroadcastSfx('buzz');
+          const { activeClue } = get();
+          dispatchAudio({ kind: 'stop', key: 'timer_tick' });
+          dispatchAudio({ kind: 'pauseBg' });
+          if (activeClue?.timerRunning) {
+            broadcastState({ activeClue: { ...activeClue, timerRunning: false } });
+          }
+          // Hold back buzz SFX until custom buzz.mp3 is added.
+          playSfx('buzz');
         },
 
         stopAllSfx: () => {
-          soundManager.stopAll();
-          channel?.postMessage({ type: 'STOP_ALL_SFX' } satisfies SyncMessage);
+          dispatchAudio({ kind: 'stopAll' });
         },
 
         setAudioConfig: (masterVolume, isMuted) => {
@@ -458,6 +588,7 @@ export const useGameStore = create<GameState & GameActions>()(
 
         resetGame: () => {
           const { teams, history } = get();
+          dispatchAudio({ kind: 'stopAll' });
           const evt = createHistoryEvent(
             'GAME_RESET',
             'Game Reset',
@@ -470,6 +601,8 @@ export const useGameStore = create<GameState & GameActions>()(
             answeredClueIds: {},
             activeClue: null,
             finalPhase: null,
+            finalTimerSeconds: FINAL_TIMER_SECONDS,
+            finalTimerRunning: false,
             qrJoinUrl: null,
             teams: teams.map((t) => ({ ...t, score: 0, lastDelta: undefined, finalWager: 0, finalAnswer: '' })),
             history: appendHistory(history, evt),
@@ -527,14 +660,28 @@ if (channel) {
     const msg = event.data;
     if (msg.type === 'STATE_UPDATE') {
       useGameStore.getState().applyExternalSync(msg.payload);
-    } else if (msg.type === 'PLAY_SFX') {
-      soundManager.play(msg.payload.key, msg.payload.stopAll);
+    } else if (msg.type === 'AUDIO_CMD') {
+      if (audioRole === 'host') {
+        executeLocalAudio(msg.payload);
+      }
     } else if (msg.type === 'PAUSE_BG_AUDIO') {
       soundManager.pauseBackgroundMusic();
     } else if (msg.type === 'STOP_ALL_SFX') {
       soundManager.stopAll();
+    } else if (msg.type === 'AUDIO_HOST_PING') {
+      if (audioRole === 'host') {
+        channel.postMessage({ type: 'AUDIO_HOST_PRESENCE', active: true } satisfies SyncMessage);
+      }
+    } else if (msg.type === 'AUDIO_HOST_PRESENCE') {
+      if (audioRole === 'stage') {
+        remoteHostActive = msg.active;
+        if (msg.active) soundManager.stopAll();
+      }
     } else if (msg.type === 'REQUEST_FULL_SYNC') {
       const state = useGameStore.getState();
+      if (audioRole === 'host') {
+        channel.postMessage({ type: 'AUDIO_HOST_PRESENCE', active: true } satisfies SyncMessage);
+      }
       channel.postMessage({
         type: 'STATE_UPDATE',
         payload: {
@@ -546,6 +693,8 @@ if (channel) {
           boardControlTeamId: state.boardControlTeamId,
           activeClue: state.activeClue,
           finalPhase: state.finalPhase,
+          finalTimerSeconds: state.finalTimerSeconds,
+          finalTimerRunning: state.finalTimerRunning,
           masterVolume: state.masterVolume,
           isMuted: state.isMuted,
           history: state.history,

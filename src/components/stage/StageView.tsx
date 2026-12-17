@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useGameStore } from '../../store/useGameStore';
+import { registerAudioRole, useGameStore } from '../../store/useGameStore';
 import { useBuzzer } from '../../hooks/useBuzzer';
 import { BoardGrid } from './BoardGrid';
 import { ClueModal } from './ClueModal';
@@ -12,11 +12,15 @@ export const StageView: React.FC = () => {
   const { currentRound, activeClue, qrJoinUrl } = useGameStore();
   const { buzzedTeam, buzzQueue, roundState, connectedTeams } = useBuzzer();
 
-  // Request fresh state from Host when Projector Stage window first opens
+  // Claim stage role (routes audio to Host when open; falls back standalone) and sync state
   useEffect(() => {
+    const cleanupAudio = registerAudioRole('stage');
     const ch = new BroadcastChannel('turing_jeopardy_sync');
     ch.postMessage({ type: 'REQUEST_FULL_SYNC' });
-    return () => ch.close();
+    return () => {
+      cleanupAudio();
+      ch.close();
+    };
   }, []);
 
   return (

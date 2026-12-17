@@ -2,22 +2,22 @@ export type PlayableRoundKey = 'round1' | 'round2' | 'round3' | 'round4' | 'roun
 export type RoundType = PlayableRoundKey | 'final';
 
 export type CluePhase =
-  | 'IDLE'             // On the main board
+  | 'IDLE'               // On the main board
   | 'DAILY_DOUBLE_WAGER' // DD banner showing on Stage; waiting for Host wager
-  | 'CLUE_OPEN'        // Clue text/media visible; timer can run; teams can answer
-  | 'ANSWER_REVEALED'; // Correct answer shown on Stage before returning to board
+  | 'CLUE_OPEN'          // Clue text/media visible; timer can run; teams can answer
+  | 'ANSWER_REVEALED';   // Correct answer shown on Stage before returning to board
 
 export type SoundEffectKey =
-  | 'intro_theme'      // Hotkey 1 (Loopable)
-  | 'category_reveal'  // Hotkey 2
-  | 'tile_select'      // Hotkey 3
-  | 'daily_double'     // Hotkey 4
-  | 'timer_tick'       // Hotkey 5
-  | 'times_up'         // Auto on timer expire
-  | 'correct'          // Hotkey 6
-  | 'wrong'            // Hotkey 7
-  | 'final_think'      // Hotkey 8 (30s Final Jeopardy music)
-  | 'buzz';            // Player buzzer lock-in sound
+  | 'intro_theme'        // Hotkey 1 (Temporarily disabled)
+  | 'category_reveal'    // Hotkey 2
+  | 'tile_select'        // Hotkey 3 (Clue Open)
+  | 'daily_double'       // Hotkey 4 (Synth fallback until MP3 added)
+  | 'timer_tick'         // Hotkey 5 (10s Clue Timer track)
+  | 'times_up'           // Legacy / manual synth (10s timer includes built-in tail)
+  | 'correct'            // Hotkey 6
+  | 'wrong'              // Hotkey 7
+  | 'final_think'        // Hotkey 8 (40s Final Jeopardy music + 5s tail)
+  | 'buzz';              // Held back until custom buzz MP3 is added
 
 export interface Clue {
   id: string;
@@ -79,7 +79,7 @@ export interface ActiveClueState {
   answeringTeamId: string | null;
   deductedTeamIds: string[]; // Teams that already buzzed wrong on this clue
   timerSeconds: number;      // Current countdown value
-  timerMax: number;          // 5, 10, or 30 seconds
+  timerMax: number;          // 5 or 10 seconds
   timerRunning: boolean;
 }
 
@@ -92,6 +92,8 @@ export interface GameState {
   boardControlTeamId: string | null; // Team with glowing border that picks next
   activeClue: ActiveClueState | null;
   finalPhase: 'CATEGORY' | 'WAGER' | 'CLUE_THINK' | 'REVEAL' | null;
+  finalTimerSeconds: number;         // 40-second Final Jeopardy write countdown
+  finalTimerRunning: boolean;
   masterVolume: number;              // 0.0 to 1.0
   isMuted: boolean;
   history: GameHistoryEvent[];
@@ -124,9 +126,19 @@ export interface GameHistoryEvent {
   categoryTitle?: string;
 }
 
+export type AudioCommand =
+  | { kind: 'play'; key: SoundEffectKey; stopAll?: boolean; startOffsetSec?: number }
+  | { kind: 'pause'; key: SoundEffectKey }
+  | { kind: 'resume'; key: SoundEffectKey; startOffsetSec?: number }
+  | { kind: 'stop'; key: SoundEffectKey }
+  | { kind: 'pauseBg' }
+  | { kind: 'stopAll' };
+
 export type SyncMessage =
   | { type: 'STATE_UPDATE'; payload: Partial<GameState> }
-  | { type: 'PLAY_SFX'; payload: { key: SoundEffectKey; stopAll?: boolean } }
+  | { type: 'AUDIO_CMD'; payload: AudioCommand }
   | { type: 'PAUSE_BG_AUDIO' }
   | { type: 'STOP_ALL_SFX' }
+  | { type: 'AUDIO_HOST_PING' }
+  | { type: 'AUDIO_HOST_PRESENCE'; active: boolean }
   | { type: 'REQUEST_FULL_SYNC' };

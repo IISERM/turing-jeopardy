@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
-import { Search, Trophy } from 'lucide-react';
+import { Search, Timer, Trophy } from 'lucide-react';
 import { getSortedTeamsWithRank } from '../../utils/teams';
 import { FinalJeopardyTeamCard } from './FinalJeopardyTeamCard';
 
@@ -17,6 +17,8 @@ export const FinalJeopardyHostControls: React.FC = () => {
     pack,
     teams,
     finalPhase,
+    finalTimerSeconds = 40,
+    finalTimerRunning = false,
     setFinalPhase,
     updateTeam,
     adjustScore,
@@ -49,8 +51,19 @@ export const FinalJeopardyHostControls: React.FC = () => {
           <Trophy className="w-3.5 h-3.5" /> Final Jeopardy
         </div>
 
-        <div
-          role="tablist"
+        <div className="flex items-center gap-2">
+          {finalPhase === 'CLUE_THINK' && (
+            <span
+              className={`px-3 py-1 rounded-full text-xs font-bold tabular-nums flex items-center gap-1 ${
+                finalTimerRunning ? 'bg-amber-500/20 text-daily-double' : 'bg-neutral-btn text-white/70'
+              }`}
+            >
+              <Timer className="w-3 h-3" />
+              {finalTimerSeconds}s
+            </span>
+          )}
+          <div
+            role="tablist"
           aria-label="Final Jeopardy Phases"
           className="flex items-center rounded-full p-1 gap-0.5"
           style={{ background: 'var(--host-surface-2)' }}
@@ -71,6 +84,7 @@ export const FinalJeopardyHostControls: React.FC = () => {
               </button>
             );
           })}
+          </div>
         </div>
       </div>
 

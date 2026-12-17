@@ -47,7 +47,7 @@ Tokens are centralized in [`src/index.css`](file:///home/xeonn618/Documents/Codi
   - `AnimatedScore` hook providing smooth score roll tickers using Framer Motion springs.
   - Active Board Control indicated by a solid `#FFD026` gold border and top accent bar.
   - Dynamic feedback: wrong answer shake with floating negative delta; correct answer upward bounce with floating positive delta.
-- **Final Jeopardy Mode**: Phased sequence supporting category intro, wager submission, 30-second think timer with music, and staged answer reveal.
+- **Final Jeopardy Mode**: Phased sequence supporting category intro, wager submission, 40-second think timer with music (plus 5s decay tail), and staged answer reveal.
 
 ### 3.2 Host Console (`/host`)
 - **Utility Header**: Fast round switching (`Round 1`, `Round 2`, `Final`), active pack metadata, one-click `/stage` window launch, pack editor access, and emergency reset.

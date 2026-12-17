@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useGameStore } from '../../store/useGameStore';
+import { registerAudioRole, useGameStore } from '../../store/useGameStore';
 import { useBuzzer } from '../../hooks/useBuzzer';
 import { useHostBuzzerSync } from '../../hooks/useHostBuzzerSync';
 import { SoundEffectKey } from '../../types/game';
@@ -12,7 +12,6 @@ import { HistoryTrackerPanel } from './history/HistoryTrackerPanel';
 import { PackEditorModal } from '../editor/PackEditorModal';
 
 const HOTKEY_MAP: Record<string, SoundEffectKey> = {
-  '1': 'intro_theme',
   '2': 'category_reveal',
   '3': 'tile_select',
   '4': 'daily_double',
@@ -28,19 +27,26 @@ export const HostView: React.FC = () => {
     teams,
     currentRound,
     activeClue,
+    finalPhase,
+    finalTimerRunning,
     setRound,
     triggerSfx,
     triggerBuzzAudio,
+    stopAllSfx,
     toggleTimer,
     tickTimer,
+    tickFinalTimer,
   } = useGameStore();
 
   const buzzer = useBuzzer();
   const [isEditorOpen, setIsEditorOpen] = useState(false);
 
+  // Claim global single-machine audio playback while Host Console is mounted
+  useEffect(() => registerAudioRole('host'), []);
+
   useHostBuzzerSync({ buzzer, teams, activeClue, triggerBuzzAudio });
 
-  // 1-Second Master Countdown Ticker driven by Host Console
+  // 1-Second Master Countdown Ticker for active clue
   useEffect(() => {
     if (!activeClue?.timerRunning) return;
     const interval = window.setInterval(() => {
@@ -49,9 +55,24 @@ export const HostView: React.FC = () => {
     return () => clearInterval(interval);
   }, [activeClue?.timerRunning, tickTimer]);
 
-  // Global Hotkeys (1-8 for SFX, Spacebar for Timer start/pause)
+  // 1-Second Countdown Ticker for Final Jeopardy (40s write window)
+  useEffect(() => {
+    if (currentRound !== 'final' || finalPhase !== 'CLUE_THINK' || !finalTimerRunning) return;
+    const interval = window.setInterval(() => {
+      tickFinalTimer();
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [currentRound, finalPhase, finalTimerRunning, tickFinalTimer]);
+
+  // Global Hotkeys (2-8 for SFX, Spacebar for Timer start/pause, Esc for emergency silence)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        stopAllSfx();
+        return;
+      }
+
       const el = e.target as HTMLElement | null;
       if (!el) return;
       const tag = el.tagName;
@@ -60,7 +81,7 @@ export const HostView: React.FC = () => {
       if (HOTKEY_MAP[e.key]) {
         e.preventDefault();
         triggerSfx(HOTKEY_MAP[e.key]);
-      } else if (e.code === 'Space' && activeClue) {
+      } else if (e.code === 'Space' && activeClue?.phase === 'CLUE_OPEN') {
         e.preventDefault();
         toggleTimer();
       } else if (e.key.toLowerCase() === 'b') {
@@ -73,7 +94,7 @@ export const HostView: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeClue, triggerSfx, toggleTimer, buzzer.openBuzzer, buzzer.resetBuzzer]);
+  }, [activeClue?.phase, triggerSfx, stopAllSfx, toggleTimer, buzzer.openBuzzer, buzzer.resetBuzzer]);
 
   const openProjectorWindow = () => {
     window.open(
@@ -104,7 +125,6 @@ export const HostView: React.FC = () => {
       <main className="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_440px] xl:grid-cols-[minmax(0,1fr)_clamp(500px,38vw,680px)] gap-4 p-4 min-h-0 overflow-hidden">
         {/* ── LEFT COLUMN: Board Mirror + Adjudicator + Game Timeline ── */}
         <section className="flex flex-col gap-4 min-h-0 min-w-0 overflow-hidden">
-          {/* Live Board Mirror wrapper: liquid flex-1 when idle, shrinks when clue active */}
           <div
             className={`min-h-0 flex flex-col transition-all duration-200 ${
               isClueActive ? 'shrink-0' : 'flex-1'
@@ -113,7 +133,6 @@ export const HostView: React.FC = () => {
             <MiniGridMirror />
           </div>
 
-          {/* Active Clue Adjudication Panel */}
           <div
             className={`min-h-0 transition-all duration-200 ${
               isClueActive ? 'flex-1 overflow-y-auto' : 'shrink-0'
@@ -123,7 +142,6 @@ export const HostView: React.FC = () => {
             <AdjudicatorPanel buzzer={buzzer} buzzedBoardTeamId={buzzedBoardTeamId} />
           </div>
 
-          {/* Metro-Line Live History Tracker */}
           <div className="shrink-0 min-h-0">
             <HistoryTrackerPanel />
           </div>
@@ -131,19 +149,16 @@ export const HostView: React.FC = () => {
 
         {/* ── RIGHT COLUMN: Teams Sidebar (flex-1) + SFX Deck (pinned) ── */}
         <aside className="flex flex-col gap-4 min-h-0 min-w-0 overflow-hidden">
-          {/* Teams & Score Override (stretches to fill empty space) */}
           <div className="flex-1 min-h-0 flex flex-col">
             <TeamManagerPanel connectedTeams={buzzer.connectedTeams} />
           </div>
 
-          {/* SFX Soundboard pinned cleanly to floor */}
           <div className="shrink-0">
             <SoundboardDeck />
           </div>
         </aside>
       </main>
 
-      {/* Visual Pack Editor & JSON Loader Modal */}
       {isEditorOpen && <PackEditorModal onClose={() => setIsEditorOpen(false)} />}
     </div>
   );

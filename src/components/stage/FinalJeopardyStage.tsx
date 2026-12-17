@@ -1,16 +1,37 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
-import { Trophy, Lock, Sparkles } from 'lucide-react';
+import { Trophy, Lock, Timer } from 'lucide-react';
+
+const FINAL_THINK_MAX = 40;
 
 export const FinalJeopardyStage: React.FC = () => {
   const pack = useGameStore((state) => state.pack);
   const finalPhase = useGameStore((state) => state.finalPhase);
+  const finalTimerSeconds = useGameStore((state) => state.finalTimerSeconds ?? FINAL_THINK_MAX);
+  const finalTimerRunning = useGameStore((state) => Boolean(state.finalTimerRunning));
   const fj = pack.finalJeopardy;
   const isPreClue = !finalPhase || finalPhase === 'CATEGORY' || finalPhase === 'WAGER';
 
+  const timerPct = Math.max(0, Math.min(100, (finalTimerSeconds / FINAL_THINK_MAX) * 100));
+  const timerColor =
+    finalTimerSeconds <= 5 && finalTimerRunning
+      ? '#EF4444'
+      : finalTimerSeconds <= 10
+      ? '#F97316'
+      : 'var(--color-gold)';
+
   return (
-    <div className="flex-1 w-full h-full flex flex-col justify-between p-6 max-w-6xl mx-auto select-none min-h-0">
+    <div className="relative flex-1 w-full h-full flex flex-col justify-between p-6 max-w-6xl mx-auto select-none min-h-0">
+      {finalPhase === 'CLUE_THINK' && (
+        <div className="fixed top-0 left-0 right-0 h-2 z-50" style={{ background: 'rgba(0,0,0,0.4)' }}>
+          <motion.div
+            className="h-full"
+            style={{ width: `${timerPct}%`, background: timerColor, transition: 'background-color 0.5s ease' }}
+          />
+        </div>
+      )}
+
       <AnimatePresence mode="wait">
         {isPreClue ? (
           <motion.div
@@ -127,9 +148,14 @@ export const FinalJeopardyStage: React.FC = () => {
                     color: '#FFFFFF',
                   }}
                 >
-                  <Sparkles className="w-5 h-5 animate-pulse" />
-                  <span className="text-sm md:text-base font-black uppercase tracking-wider">
-                    30 Seconds — Write Your Answer
+                  <Timer
+                    className={`w-5 h-5 ${finalTimerRunning ? 'animate-pulse' : 'opacity-60'}`}
+                    style={{ color: timerColor }}
+                  />
+                  <span className="text-sm md:text-base font-black uppercase tracking-wider tabular-nums">
+                    {finalTimerSeconds > 0
+                      ? `40 Seconds — Write Your Answer · ${finalTimerSeconds}s`
+                      : "Time's Up — Pens Down"}
                   </span>
                 </motion.div>
               )}
