@@ -4,12 +4,14 @@ import { useGameStore } from '../../store/useGameStore';
 import { Search, Trophy } from 'lucide-react';
 import { getSortedTeamsWithRank } from '../../utils/teams';
 import { FinalJeopardyTeamCard } from './FinalJeopardyTeamCard';
+import { FinalJeopardyTimerBar } from './FinalJeopardyTimerBar';
 
 const FINAL_PHASE_TABS = [
-  { id: 'CATEGORY', label: '1. Category' },
-  { id: 'WAGER', label: '2. Wagers' },
-  { id: 'CLUE_THINK', label: '3. Clue' },
-  { id: 'REVEAL', label: '4. Answer' },
+  { id: 'TITLE', label: '1. Title' },
+  { id: 'CATEGORY', label: '2. Category' },
+  { id: 'WAGER', label: '3. Wagers' },
+  { id: 'CLUE_THINK', label: '4. Clue' },
+  { id: 'REVEAL', label: '5. Answer' },
 ] as const;
 
 export const FinalJeopardyHostControls: React.FC = () => {
@@ -17,7 +19,12 @@ export const FinalJeopardyHostControls: React.FC = () => {
     pack,
     teams,
     finalPhase,
+    finalTimerSeconds,
+    finalTimerMax,
+    finalTimerRunning,
     setFinalPhase,
+    toggleTimer,
+    resetFinalTimer,
     updateTeam,
     adjustScore,
   } = useGameStore();
@@ -52,11 +59,11 @@ export const FinalJeopardyHostControls: React.FC = () => {
         <div
           role="tablist"
           aria-label="Final Jeopardy Phases"
-          className="flex items-center rounded-full p-1 gap-0.5"
+          className="flex flex-wrap items-center rounded-full p-1 gap-0.5"
           style={{ background: 'var(--host-surface-2)' }}
         >
           {FINAL_PHASE_TABS.map(({ id: ph, label }) => {
-            const active = finalPhase === ph;
+            const active = (finalPhase ?? 'TITLE') === ph;
             return (
               <button
                 key={ph}
@@ -73,6 +80,17 @@ export const FinalJeopardyHostControls: React.FC = () => {
           })}
         </div>
       </div>
+
+      {/* ── Category Preview & Host-Controlled 30s Timer ── */}
+      <FinalJeopardyTimerBar
+        categoryTitle={fj.categoryTitle}
+        isCluePhase={finalPhase === 'CLUE_THINK'}
+        timerSeconds={finalTimerSeconds ?? 30}
+        timerMax={finalTimerMax ?? 30}
+        timerRunning={!!finalTimerRunning}
+        onToggleTimer={toggleTimer}
+        onResetTimer={() => resetFinalTimer(30)}
+      />
 
       {/* ── Final Clue & Secret Answer Split ── */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

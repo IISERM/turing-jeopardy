@@ -45,6 +45,8 @@ export interface GameActions {
   adjustScore: (teamId: string, delta: number) => void;
   setBoardControl: (teamId: string | null) => void;
   setFinalPhase: (phase: GameState['finalPhase']) => void;
+  startFinalTimer: (seconds?: number) => void;
+  resetFinalTimer: (seconds?: number) => void;
   triggerSfx: (key: SoundEffectKey, stopAll?: boolean) => void;
   triggerBuzzAudio: () => void;
   stopAllSfx: () => void;
@@ -65,6 +67,9 @@ const initialState: GameState = {
   boardControlTeamId: 't1',
   activeClue: null,
   finalPhase: null,
+  finalTimerSeconds: 30,
+  finalTimerMax: 30,
+  finalTimerRunning: false,
   masterVolume: 0.85,
   isMuted: false,
   history: [],
@@ -116,22 +121,32 @@ export const useGameStore = create<GameState & GameActions>()(
             answeredClueIds: {},
             activeClue: null,
             finalPhase: null,
+            finalTimerSeconds: 30,
+            finalTimerMax: 30,
+            finalTimerRunning: false,
             history: appendHistory(history, evt),
           });
         },
 
         setRound: (round) => {
-          const { pack, history } = get();
+          const { pack, history, currentRound } = get();
           const catCount = getRoundCategories(pack, round).length;
           const label = getRoundHistoryLabel(round);
           const evt = createHistoryEvent('ROUND_CHANGED', 'Round Transition', `Switched to ${label}`, {
             badge: getRoundBadge(round),
           });
+          if (currentRound === 'final' && round !== 'final') {
+            soundManager.pauseBackgroundMusic();
+            channel?.postMessage({ type: 'PAUSE_BG_AUDIO' } satisfies SyncMessage);
+          }
           broadcastState({
             currentRound: round,
             revealedCategoryCount: round === 'final' ? 1 : 0,
             activeClue: null,
-            finalPhase: round === 'final' ? 'CATEGORY' : null,
+            finalPhase: round === 'final' ? 'TITLE' : null,
+            finalTimerSeconds: 30,
+            finalTimerMax: 30,
+            finalTimerRunning: false,
             history: appendHistory(history, evt),
           });
           if (catCount > 0 && round !== 'final') playAndBroadcastSfx('category_reveal');
@@ -309,20 +324,47 @@ export const useGameStore = create<GameState & GameActions>()(
         },
 
         toggleTimer: () => {
-          const { activeClue } = get();
-          if (!activeClue) return;
-          broadcastState({ activeClue: { ...activeClue, timerRunning: !activeClue.timerRunning } });
+          const { activeClue, currentRound, finalPhase, finalTimerRunning, finalTimerSeconds, finalTimerMax } = get();
+          if (activeClue) {
+            broadcastState({ activeClue: { ...activeClue, timerRunning: !activeClue.timerRunning } });
+            return;
+          }
+          if (currentRound === 'final' && finalPhase === 'CLUE_THINK') {
+            const max = finalTimerMax ?? 30;
+            const current = finalTimerSeconds ?? max;
+            if (finalTimerRunning) {
+              soundManager.pauseBackgroundMusic();
+              channel?.postMessage({ type: 'PAUSE_BG_AUDIO' } satisfies SyncMessage);
+              broadcastState({ finalTimerRunning: false });
+            } else if (current <= 0 || current === max) {
+              playAndBroadcastSfx('final_think', true);
+              broadcastState({ finalTimerSeconds: max, finalTimerMax: max, finalTimerRunning: true });
+            } else {
+              broadcastState({ finalTimerRunning: true });
+            }
+          }
         },
 
         tickTimer: () => {
-          const { activeClue } = get();
-          if (!activeClue || !activeClue.timerRunning) return;
-          if (activeClue.timerSeconds <= 1) {
-            playAndBroadcastSfx('times_up', true);
-            broadcastState({ activeClue: { ...activeClue, timerSeconds: 0, timerRunning: false } });
-          } else {
-            playAndBroadcastSfx('timer_tick');
-            broadcastState({ activeClue: { ...activeClue, timerSeconds: activeClue.timerSeconds - 1 } });
+          const { activeClue, currentRound, finalPhase, finalTimerRunning, finalTimerSeconds } = get();
+          if (activeClue?.timerRunning) {
+            if (activeClue.timerSeconds <= 1) {
+              playAndBroadcastSfx('times_up', true);
+              broadcastState({ activeClue: { ...activeClue, timerSeconds: 0, timerRunning: false } });
+            } else {
+              playAndBroadcastSfx('timer_tick');
+              broadcastState({ activeClue: { ...activeClue, timerSeconds: activeClue.timerSeconds - 1 } });
+            }
+            return;
+          }
+          if (currentRound === 'final' && finalPhase === 'CLUE_THINK' && finalTimerRunning) {
+            const current = finalTimerSeconds ?? 30;
+            if (current <= 1) {
+              playAndBroadcastSfx('times_up', true);
+              broadcastState({ finalTimerSeconds: 0, finalTimerRunning: false });
+            } else {
+              broadcastState({ finalTimerSeconds: current - 1 });
+            }
           }
         },
 
@@ -413,9 +455,14 @@ export const useGameStore = create<GameState & GameActions>()(
         },
 
         setFinalPhase: (finalPhase) => {
-          const { history } = get();
-          if (finalPhase === 'CLUE_THINK') playAndBroadcastSfx('final_think', true);
+          const { history, finalPhase: prevPhase } = get();
+          if (prevPhase === finalPhase) return;
+          if (prevPhase === 'CLUE_THINK' && finalPhase !== 'CLUE_THINK') {
+            soundManager.pauseBackgroundMusic();
+            channel?.postMessage({ type: 'PAUSE_BG_AUDIO' } satisfies SyncMessage);
+          }
           const phaseLabels: Record<NonNullable<typeof finalPhase>, string> = {
+            TITLE: 'Title Screen',
             CATEGORY: 'Category',
             WAGER: 'Wagers',
             CLUE_THINK: 'Clue',
@@ -432,7 +479,29 @@ export const useGameStore = create<GameState & GameActions>()(
             : null;
           broadcastState({
             finalPhase,
+            ...(finalPhase === 'CLUE_THINK'
+              ? { finalTimerSeconds: 30, finalTimerMax: 30, finalTimerRunning: false }
+              : { finalTimerRunning: false }),
             ...(evt ? { history: appendHistory(history, evt) } : {}),
+          });
+        },
+
+        startFinalTimer: (seconds = 30) => {
+          playAndBroadcastSfx('final_think', true);
+          broadcastState({
+            finalTimerSeconds: seconds,
+            finalTimerMax: seconds,
+            finalTimerRunning: true,
+          });
+        },
+
+        resetFinalTimer: (seconds = 30) => {
+          soundManager.pauseBackgroundMusic();
+          channel?.postMessage({ type: 'PAUSE_BG_AUDIO' } satisfies SyncMessage);
+          broadcastState({
+            finalTimerSeconds: seconds,
+            finalTimerMax: seconds,
+            finalTimerRunning: false,
           });
         },
 
@@ -470,6 +539,9 @@ export const useGameStore = create<GameState & GameActions>()(
             answeredClueIds: {},
             activeClue: null,
             finalPhase: null,
+            finalTimerSeconds: 30,
+            finalTimerMax: 30,
+            finalTimerRunning: false,
             qrJoinUrl: null,
             teams: teams.map((t) => ({ ...t, score: 0, lastDelta: undefined, finalWager: 0, finalAnswer: '' })),
             history: appendHistory(history, evt),
@@ -546,6 +618,9 @@ if (channel) {
           boardControlTeamId: state.boardControlTeamId,
           activeClue: state.activeClue,
           finalPhase: state.finalPhase,
+          finalTimerSeconds: state.finalTimerSeconds,
+          finalTimerMax: state.finalTimerMax,
+          finalTimerRunning: state.finalTimerRunning,
           masterVolume: state.masterVolume,
           isMuted: state.isMuted,
           history: state.history,

@@ -13,23 +13,7 @@ export const MiniGridMirror: React.FC = () => {
   const colCount = Math.max(1, categories.length);
 
   if (currentRound === 'final') {
-    return (
-      <div
-        className="text-center"
-        style={{
-          background: 'var(--host-surface-1)',
-          borderRadius: 'var(--radius-lg)',
-          padding: 'var(--host-card-padding)',
-        }}
-      >
-        <p
-          className="text-xs font-bold uppercase tracking-wider"
-          style={{ color: 'var(--color-daily-double)' }}
-        >
-          Final Jeopardy in Progress
-        </p>
-      </div>
-    );
+    return null;
   }
 
   return (

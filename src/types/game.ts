@@ -91,7 +91,10 @@ export interface GameState {
   teams: Team[];
   boardControlTeamId: string | null; // Team with glowing border that picks next
   activeClue: ActiveClueState | null;
-  finalPhase: 'CATEGORY' | 'WAGER' | 'CLUE_THINK' | 'REVEAL' | null;
+  finalPhase: 'TITLE' | 'CATEGORY' | 'WAGER' | 'CLUE_THINK' | 'REVEAL' | null;
+  finalTimerSeconds: number;
+  finalTimerMax: number;
+  finalTimerRunning: boolean;
   masterVolume: number;              // 0.0 to 1.0
   isMuted: boolean;
   history: GameHistoryEvent[];

@@ -28,6 +28,8 @@ export const HostView: React.FC = () => {
     teams,
     currentRound,
     activeClue,
+    finalPhase,
+    finalTimerRunning,
     setRound,
     triggerSfx,
     triggerBuzzAudio,
@@ -40,14 +42,17 @@ export const HostView: React.FC = () => {
 
   useHostBuzzerSync({ buzzer, teams, activeClue, triggerBuzzAudio });
 
+  const isFinalThink = currentRound === 'final' && finalPhase === 'CLUE_THINK';
+  const isTimerRunning = !!activeClue?.timerRunning || (isFinalThink && !!finalTimerRunning);
+
   // 1-Second Master Countdown Ticker driven by Host Console
   useEffect(() => {
-    if (!activeClue?.timerRunning) return;
+    if (!isTimerRunning) return;
     const interval = window.setInterval(() => {
       tickTimer();
     }, 1000);
     return () => clearInterval(interval);
-  }, [activeClue?.timerRunning, tickTimer]);
+  }, [isTimerRunning, tickTimer]);
 
   // Global Hotkeys (1-8 for SFX, Spacebar for Timer start/pause)
   useEffect(() => {
@@ -60,7 +65,7 @@ export const HostView: React.FC = () => {
       if (HOTKEY_MAP[e.key]) {
         e.preventDefault();
         triggerSfx(HOTKEY_MAP[e.key]);
-      } else if (e.code === 'Space' && activeClue) {
+      } else if (e.code === 'Space' && (activeClue || isFinalThink)) {
         e.preventDefault();
         toggleTimer();
       } else if (e.key.toLowerCase() === 'b') {
@@ -73,7 +78,7 @@ export const HostView: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeClue, triggerSfx, toggleTimer, buzzer.openBuzzer, buzzer.resetBuzzer]);
+  }, [activeClue, isFinalThink, triggerSfx, toggleTimer, buzzer.openBuzzer, buzzer.resetBuzzer]);
 
   const openProjectorWindow = () => {
     window.open(
@@ -104,14 +109,16 @@ export const HostView: React.FC = () => {
       <main className="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_440px] xl:grid-cols-[minmax(0,1fr)_clamp(500px,38vw,680px)] gap-4 p-4 min-h-0 overflow-hidden">
         {/* ── LEFT COLUMN: Board Mirror + Adjudicator + Game Timeline ── */}
         <section className="flex flex-col gap-4 min-h-0 min-w-0 overflow-hidden">
-          {/* Live Board Mirror wrapper: liquid flex-1 when idle, shrinks when clue active */}
-          <div
-            className={`min-h-0 flex flex-col transition-all duration-200 ${
-              isClueActive ? 'shrink-0' : 'flex-1'
-            }`}
-          >
-            <MiniGridMirror />
-          </div>
+          {/* Live Board Mirror wrapper: hidden during Final Jeopardy; liquid flex-1 when idle */}
+          {currentRound !== 'final' && (
+            <div
+              className={`min-h-0 flex flex-col transition-all duration-200 ${
+                isClueActive ? 'shrink-0' : 'flex-1'
+              }`}
+            >
+              <MiniGridMirror />
+            </div>
+          )}
 
           {/* Active Clue Adjudication Panel */}
           <div
