@@ -21,6 +21,16 @@ const channel = typeof window !== 'undefined' ? new BroadcastChannel(CHANNEL_NAM
 
 const CLUE_TIMER_SECONDS = 10;
 const FINAL_TIMER_SECONDS = 40;
+// Sync with FinalJeopardyPreClue's AnimatePresence mode="wait" exit (320ms) so the SFX hits as Category enters.
+const FINAL_CATEGORY_REVEAL_DELAY_MS = 320;
+
+let pendingCategoryRevealTimer: ReturnType<typeof setTimeout> | null = null;
+const clearPendingCategoryReveal = () => {
+  if (pendingCategoryRevealTimer !== null) {
+    clearTimeout(pendingCategoryRevealTimer);
+    pendingCategoryRevealTimer = null;
+  }
+};
 
 // Single-machine global audio routing: HostView owns playback when open; StageView falls back if standalone.
 let audioRole: 'host' | 'stage' = 'host';
@@ -186,6 +196,7 @@ export const useGameStore = create<GameState & GameActions>()(
 
         loadPack: (pack) => {
           const { history } = get();
+          clearPendingCategoryReveal();
           dispatchAudio({ kind: 'stopAll' });
           const evt = createHistoryEvent('GAME_RESET', 'Question Pack Loaded', `Loaded pack: ${pack.title}`);
           broadcastState({
@@ -205,6 +216,7 @@ export const useGameStore = create<GameState & GameActions>()(
         setRound: (round) => {
           const { history } = get();
           const label = getRoundHistoryLabel(round);
+          clearPendingCategoryReveal();
           dispatchAudio({ kind: 'stop', key: 'timer_tick' });
           dispatchAudio({ kind: 'stop', key: 'final_think' });
           const evt = createHistoryEvent('ROUND_CHANGED', 'Round Transition', `Switched to ${label}`, {
@@ -558,8 +570,15 @@ export const useGameStore = create<GameState & GameActions>()(
         setFinalPhase: (finalPhase) => {
           const { history, finalPhase: prevPhase } = get();
           if (prevPhase === finalPhase) return;
+          clearPendingCategoryReveal();
           if (prevPhase === 'CLUE_THINK' && finalPhase !== 'CLUE_THINK') {
             dispatchAudio({ kind: 'stop', key: 'final_think' });
+          }
+          if ((prevPhase ?? 'TITLE') === 'TITLE' && finalPhase === 'CATEGORY') {
+            pendingCategoryRevealTimer = setTimeout(() => {
+              pendingCategoryRevealTimer = null;
+              playSfx('category_reveal');
+            }, FINAL_CATEGORY_REVEAL_DELAY_MS);
           }
           const phaseLabels: Record<NonNullable<typeof finalPhase>, string> = {
             TITLE: 'Title Screen',
@@ -618,6 +637,7 @@ export const useGameStore = create<GameState & GameActions>()(
         },
 
         stopAllSfx: () => {
+          clearPendingCategoryReveal();
           dispatchAudio({ kind: 'stopAll' });
         },
 
@@ -630,6 +650,7 @@ export const useGameStore = create<GameState & GameActions>()(
 
         resetGame: () => {
           const { teams, history } = get();
+          clearPendingCategoryReveal();
           dispatchAudio({ kind: 'stopAll' });
           const evt = createHistoryEvent(
             'GAME_RESET',
