@@ -18,7 +18,7 @@ export const AdjudicatorPanel: React.FC<AdjudicatorPanelProps> = ({
 
   // Final Jeopardy Mode
   if (currentRound === 'final') {
-    return <FinalJeopardyHostControls />;
+    return <FinalJeopardyHostControls buzzer={buzzer} />;
   }
 
   // Idle State (No clue open)

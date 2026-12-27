@@ -11,10 +11,15 @@ declare const EVENTS: {
   readonly ADMIN_DENY_NAME_CHANGE: 'admin:denyNameChange';
   readonly ADMIN_RENAME_PLAYER: 'admin:renamePlayer';
   readonly ADMIN_SYNC_TEAMS: 'admin:syncTeams';
+  readonly ADMIN_SET_MODE: 'admin:setMode';
+  readonly ADMIN_CLEAR_FINAL_ANSWERS: 'admin:clearFinalAnswers';
+  readonly ADMIN_CLEAR_FINAL_WAGERS: 'admin:clearFinalWagers';
 
   readonly PLAYER_JOIN: 'player:join';
   readonly PLAYER_BUZZ: 'player:buzz';
   readonly PLAYER_REQUEST_NAME_CHANGE: 'player:requestNameChange';
+  readonly PLAYER_SUBMIT_FINAL_ANSWER: 'player:submitFinalAnswer';
+  readonly PLAYER_SUBMIT_FINAL_WAGER: 'player:submitFinalWager';
 
   readonly SERVER_PLAYER_JOINED: 'server:playerJoined';
   readonly SERVER_PLAYER_LEFT: 'server:playerLeft';
@@ -23,6 +28,8 @@ declare const EVENTS: {
   readonly SERVER_PLAYER_LIST: 'server:playerList';
   readonly SERVER_NAME_CHANGE_REQUEST: 'server:nameChangeRequest';
   readonly SERVER_INFO: 'server:info';
+  readonly SERVER_FINAL_ANSWERS: 'server:finalAnswers';
+  readonly SERVER_FINAL_WAGERS: 'server:finalWagers';
 
   readonly SERVER_JOIN_RESULT: 'server:joinResult';
   readonly SERVER_BUZZ_RANK: 'server:buzzRank';
@@ -32,6 +39,10 @@ declare const EVENTS: {
   readonly ROUND_IDLE: 'IDLE';
   readonly ROUND_OPEN: 'OPEN';
   readonly ROUND_CLOSED: 'CLOSED';
+
+  readonly MODE_BUZZER: 'BUZZER';
+  readonly MODE_FINAL_WAGER: 'FINAL_WAGER';
+  readonly MODE_FINAL_INPUT: 'FINAL_INPUT';
 };
 
 export default EVENTS;

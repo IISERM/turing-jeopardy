@@ -7,6 +7,23 @@ export type BuzzerRoundState =
   | typeof EVENTS.ROUND_OPEN
   | typeof EVENTS.ROUND_CLOSED;
 
+export type BuzzerMode =
+  | typeof EVENTS.MODE_BUZZER
+  | typeof EVENTS.MODE_FINAL_WAGER
+  | typeof EVENTS.MODE_FINAL_INPUT;
+
+export interface FinalWagerSubmission {
+  teamName: string;
+  wager: number;
+  submittedAt: number;
+}
+
+export interface FinalAnswerSubmission {
+  teamName: string;
+  answer: string;
+  submittedAt: number;
+}
+
 export interface BuzzEntry {
   teamName: string;
   rank: number;
@@ -32,6 +49,9 @@ export interface NameChangeRequest {
 interface RoundStatePayload {
   roundNumber: number;
   state: BuzzerRoundState;
+  mode?: BuzzerMode;
+  finalWagerOpen?: boolean;
+  finalInputOpen?: boolean;
   buzzes: BuzzEntry[];
   joinLocked?: boolean;
 }
@@ -50,6 +70,11 @@ export interface UseBuzzerResult {
   playerJoinUrl: string | null;
   setServerOrigin: (originOrPort: string) => void;
   roundState: BuzzerRoundState;
+  mode: BuzzerMode;
+  finalWagerOpen: boolean;
+  finalInputOpen: boolean;
+  finalWagers: FinalWagerSubmission[];
+  finalAnswers: FinalAnswerSubmission[];
   joinLocked: boolean;
   buzzedTeam: string | null;
   buzzQueue: BuzzEntry[];
@@ -62,6 +87,9 @@ export interface UseBuzzerResult {
   reopenBuzzer: (excludedTeams: string[]) => void;
   closeBuzzer: () => void;
   resetBuzzer: () => void;
+  setMode: (mode: BuzzerMode, isOpen?: boolean) => void;
+  clearFinalWagers: () => void;
+  clearFinalAnswers: () => void;
   setJoinLocked: (locked: boolean) => void;
   removePlayer: (teamName: string) => void;
   syncTeams: (teams: SyncableTeam[]) => void;
@@ -153,6 +181,11 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [playerJoinUrl, setPlayerJoinUrl] = useState<string | null>(null);
   const [roundState, setRoundState] = useState<BuzzerRoundState>(EVENTS.ROUND_IDLE);
+  const [mode, setModeState] = useState<BuzzerMode>(EVENTS.MODE_BUZZER);
+  const [finalWagerOpen, setFinalWagerOpen] = useState(false);
+  const [finalInputOpen, setFinalInputOpen] = useState(false);
+  const [finalWagers, setFinalWagers] = useState<FinalWagerSubmission[]>([]);
+  const [finalAnswers, setFinalAnswers] = useState<FinalAnswerSubmission[]>([]);
   const [joinLocked, setJoinLockedState] = useState(false);
   const [buzzQueue, setBuzzQueue] = useState<BuzzEntry[]>([]);
   const [registeredPlayers, setRegisteredPlayers] = useState<ConnectedTeam[]>([]);
@@ -223,11 +256,32 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
 
     socket.on(EVENTS.SERVER_ROUND_STATE, (data: RoundStatePayload) => {
       setRoundState(data.state);
+      if (
+        data.mode === EVENTS.MODE_FINAL_WAGER ||
+        data.mode === EVENTS.MODE_FINAL_INPUT ||
+        data.mode === EVENTS.MODE_BUZZER
+      ) {
+        setModeState(data.mode);
+      }
+      if (typeof data.finalWagerOpen === 'boolean') {
+        setFinalWagerOpen(data.finalWagerOpen);
+      }
+      if (typeof data.finalInputOpen === 'boolean') {
+        setFinalInputOpen(data.finalInputOpen);
+      }
       if (typeof data.joinLocked === 'boolean') {
         setJoinLockedState(data.joinLocked);
       }
       const sorted = [...(data.buzzes ?? [])].sort((a, b) => a.rank - b.rank);
       setBuzzQueue(sorted);
+    });
+
+    socket.on(EVENTS.SERVER_FINAL_WAGERS, (wagers: FinalWagerSubmission[]) => {
+      setFinalWagers(Array.isArray(wagers) ? wagers : []);
+    });
+
+    socket.on(EVENTS.SERVER_FINAL_ANSWERS, (answers: FinalAnswerSubmission[]) => {
+      setFinalAnswers(Array.isArray(answers) ? answers : []);
     });
 
     socket.on(EVENTS.SERVER_BUZZ_RECEIVED, (buzz: BuzzEntry) => {
@@ -272,6 +326,22 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
 
   const resetBuzzer = useCallback(() => {
     socketRef.current?.emit(EVENTS.ADMIN_RESET_ROUND);
+  }, []);
+
+  const setMode = useCallback((nextMode: BuzzerMode, isOpen = false) => {
+    socketRef.current?.emit(EVENTS.ADMIN_SET_MODE, {
+      mode: nextMode,
+      finalWagerOpen: nextMode === EVENTS.MODE_FINAL_WAGER ? !!isOpen : false,
+      finalInputOpen: nextMode === EVENTS.MODE_FINAL_INPUT ? !!isOpen : false,
+    });
+  }, []);
+
+  const clearFinalWagers = useCallback(() => {
+    socketRef.current?.emit(EVENTS.ADMIN_CLEAR_FINAL_WAGERS);
+  }, []);
+
+  const clearFinalAnswers = useCallback(() => {
+    socketRef.current?.emit(EVENTS.ADMIN_CLEAR_FINAL_ANSWERS);
   }, []);
 
   const setJoinLocked = useCallback((locked: boolean) => {
@@ -377,6 +447,11 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
     playerJoinUrl,
     setServerOrigin,
     roundState,
+    mode,
+    finalWagerOpen,
+    finalInputOpen,
+    finalWagers,
+    finalAnswers,
     joinLocked,
     buzzedTeam,
     buzzQueue,
@@ -389,6 +464,9 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
     reopenBuzzer,
     closeBuzzer,
     resetBuzzer,
+    setMode,
+    clearFinalWagers,
+    clearFinalAnswers,
     setJoinLocked,
     removePlayer,
     syncTeams,

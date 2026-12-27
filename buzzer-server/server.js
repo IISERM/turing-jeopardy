@@ -127,10 +127,12 @@ function createServer() {
         socket.emit(EVENTS.SERVER_INFO, getServerInfo());
         socket.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
         socket.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
+        socket.emit(EVENTS.SERVER_FINAL_ANSWERS, session.getFinalAnswers());
+        socket.emit(EVENTS.SERVER_FINAL_WAGERS, session.getFinalWagers());
 
         // Sync official teams from Host console
         socket.on(EVENTS.ADMIN_SYNC_TEAMS, ({ teams } = {}) => {
-            const { removed, renamed } = session.setAllowedTeams(teams);
+            const { removed, renamed, wagersClamped } = session.setAllowedTeams(teams);
             for (const item of removed) {
                 const playerSocket = playerNsp.sockets.get(item.socketId);
                 if (playerSocket) {
@@ -151,23 +153,62 @@ function createServer() {
                 adminNsp.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
                 adminNsp.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
             }
+            if (wagersClamped || renamed.length > 0) {
+                adminNsp.emit(EVENTS.SERVER_FINAL_WAGERS, session.getFinalWagers());
+            }
             emitTeamListToPlayers();
+        });
+
+        // Mode & Final Jeopardy controls
+        socket.on(EVENTS.ADMIN_SET_MODE, ({ mode, finalWagerOpen, finalInputOpen } = {}) => {
+            const isOpen = mode === EVENTS.MODE_FINAL_WAGER ? finalWagerOpen : finalInputOpen;
+            session.setMode(mode, isOpen);
+            playerNsp.emit(EVENTS.SERVER_ROUND_STATE, {
+                state: session.roundState,
+                roundNumber: session.roundNumber,
+                mode: session.mode,
+                finalWagerOpen: session.finalWagerOpen,
+                finalInputOpen: session.finalInputOpen,
+            });
+            adminNsp.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
+            adminNsp.emit(EVENTS.SERVER_FINAL_WAGERS, session.getFinalWagers());
+            adminNsp.emit(EVENTS.SERVER_FINAL_ANSWERS, session.getFinalAnswers());
+        });
+
+        socket.on(EVENTS.ADMIN_CLEAR_FINAL_WAGERS, () => {
+            session.clearFinalWagers();
+            adminNsp.emit(EVENTS.SERVER_FINAL_WAGERS, session.getFinalWagers());
+        });
+
+        socket.on(EVENTS.ADMIN_CLEAR_FINAL_ANSWERS, () => {
+            session.clearFinalAnswers();
+            adminNsp.emit(EVENTS.SERVER_FINAL_ANSWERS, session.getFinalAnswers());
         });
 
         // Round controls
         socket.on(EVENTS.ADMIN_OPEN_BUZZER, () => {
+            if (session.mode !== EVENTS.MODE_BUZZER) return;
             if (session.openBuzzer()) {
-                playerNsp.emit(EVENTS.SERVER_ROUND_STATE, { state: EVENTS.ROUND_OPEN });
+                playerNsp.emit(EVENTS.SERVER_ROUND_STATE, {
+                    state: EVENTS.ROUND_OPEN,
+                    mode: session.mode,
+                    finalWagerOpen: session.finalWagerOpen,
+                    finalInputOpen: session.finalInputOpen,
+                });
                 adminNsp.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
             }
         });
 
         socket.on(EVENTS.ADMIN_REOPEN_BUZZER, ({ excludedTeams } = {}) => {
+            if (session.mode !== EVENTS.MODE_BUZZER) return;
             if (session.reopenBuzzer(excludedTeams)) {
                 playerNsp.emit(EVENTS.SERVER_ROUND_STATE, {
                     state: EVENTS.ROUND_OPEN,
                     reopen: true,
                     excludedTeams: Array.isArray(excludedTeams) ? excludedTeams : [],
+                    mode: session.mode,
+                    finalWagerOpen: session.finalWagerOpen,
+                    finalInputOpen: session.finalInputOpen,
                 });
                 adminNsp.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
                 adminNsp.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
@@ -176,14 +217,24 @@ function createServer() {
 
         socket.on(EVENTS.ADMIN_CLOSE_BUZZER, () => {
             if (session.closeBuzzer()) {
-                io.of('/player').emit(EVENTS.SERVER_ROUND_STATE, { state: EVENTS.ROUND_CLOSED });
+                io.of('/player').emit(EVENTS.SERVER_ROUND_STATE, {
+                    state: EVENTS.ROUND_CLOSED,
+                    mode: session.mode,
+                    finalWagerOpen: session.finalWagerOpen,
+                    finalInputOpen: session.finalInputOpen,
+                });
                 adminNsp.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
             }
         });
 
         socket.on(EVENTS.ADMIN_RESET_ROUND, () => {
             if (session.resetRound()) {
-                io.of('/player').emit(EVENTS.SERVER_ROUND_STATE, { state: EVENTS.ROUND_IDLE });
+                io.of('/player').emit(EVENTS.SERVER_ROUND_STATE, {
+                    state: EVENTS.ROUND_IDLE,
+                    mode: session.mode,
+                    finalWagerOpen: session.finalWagerOpen,
+                    finalInputOpen: session.finalInputOpen,
+                });
                 adminNsp.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
                 adminNsp.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
             }
@@ -191,7 +242,13 @@ function createServer() {
 
         socket.on(EVENTS.ADMIN_NEXT_ROUND, () => {
             const newRound = session.nextRound();
-            io.of('/player').emit(EVENTS.SERVER_ROUND_STATE, { state: EVENTS.ROUND_IDLE, roundNumber: newRound });
+            io.of('/player').emit(EVENTS.SERVER_ROUND_STATE, {
+                state: EVENTS.ROUND_IDLE,
+                roundNumber: newRound,
+                mode: session.mode,
+                finalWagerOpen: session.finalWagerOpen,
+                finalInputOpen: session.finalInputOpen,
+            });
             adminNsp.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
             adminNsp.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
         });
@@ -224,6 +281,8 @@ function createServer() {
             playerNsp.disconnectSockets(true);
             session.clearPlayers();
             adminNsp.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
+            adminNsp.emit(EVENTS.SERVER_FINAL_WAGERS, session.getFinalWagers());
+            adminNsp.emit(EVENTS.SERVER_FINAL_ANSWERS, session.getFinalAnswers());
             emitTeamListToPlayers();
         });
 
@@ -244,6 +303,8 @@ function createServer() {
                 }
                 adminNsp.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
                 adminNsp.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
+                adminNsp.emit(EVENTS.SERVER_FINAL_ANSWERS, session.getFinalAnswers());
+                adminNsp.emit(EVENTS.SERVER_FINAL_WAGERS, session.getFinalWagers());
                 emitTeamListToPlayers();
             } else {
                 if (playerSocket) {
@@ -288,6 +349,8 @@ function createServer() {
                 }
                 adminNsp.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
                 adminNsp.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
+                adminNsp.emit(EVENTS.SERVER_FINAL_ANSWERS, session.getFinalAnswers());
+                adminNsp.emit(EVENTS.SERVER_FINAL_WAGERS, session.getFinalWagers());
                 emitTeamListToPlayers();
             }
             if (typeof callback === 'function') {
@@ -308,7 +371,13 @@ function createServer() {
         console.log('[Player] Connected:', socket.id);
 
         // Send current round state and synced team picker list
-        socket.emit(EVENTS.SERVER_ROUND_STATE, { state: session.roundState, roundNumber: session.roundNumber });
+        socket.emit(EVENTS.SERVER_ROUND_STATE, {
+            state: session.roundState,
+            roundNumber: session.roundNumber,
+            mode: session.mode,
+            finalWagerOpen: session.finalWagerOpen,
+            finalInputOpen: session.finalInputOpen,
+        });
         socket.emit(EVENTS.SERVER_TEAM_LIST, {
             teams: session.getAllowedTeams(),
             joinLocked: session.joinLocked,
@@ -348,6 +417,28 @@ function createServer() {
                 adminNsp.emit(EVENTS.SERVER_ROUND_STATE, session.getRoundState());
                 // Update player list so BUZZED indicator shows
                 adminNsp.emit(EVENTS.SERVER_PLAYER_LIST, session.getPlayerList());
+            }
+        });
+
+        // Final Jeopardy text answer submission
+        socket.on(EVENTS.PLAYER_SUBMIT_FINAL_ANSWER, ({ answer } = {}, callback) => {
+            const result = session.recordFinalAnswer(socket.id, answer);
+            if (typeof callback === 'function') {
+                callback(result);
+            }
+            if (result.success) {
+                adminNsp.emit(EVENTS.SERVER_FINAL_ANSWERS, session.getFinalAnswers());
+            }
+        });
+
+        // Final Jeopardy wager submission (strict server-side anti-cheat)
+        socket.on(EVENTS.PLAYER_SUBMIT_FINAL_WAGER, ({ wager } = {}, callback) => {
+            const result = session.recordFinalWager(socket.id, wager);
+            if (typeof callback === 'function') {
+                callback(result);
+            }
+            if (result.success) {
+                adminNsp.emit(EVENTS.SERVER_FINAL_WAGERS, session.getFinalWagers());
             }
         });
 

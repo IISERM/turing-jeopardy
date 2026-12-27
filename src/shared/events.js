@@ -21,11 +21,16 @@ module.exports = {
   ADMIN_DENY_NAME_CHANGE: 'admin:denyNameChange',
   ADMIN_RENAME_PLAYER: 'admin:renamePlayer',
   ADMIN_SYNC_TEAMS: 'admin:syncTeams',
+  ADMIN_SET_MODE: 'admin:setMode',
+  ADMIN_CLEAR_FINAL_ANSWERS: 'admin:clearFinalAnswers',
+  ADMIN_CLEAR_FINAL_WAGERS: 'admin:clearFinalWagers',
 
   // Player → Server
   PLAYER_JOIN: 'player:join',
   PLAYER_BUZZ: 'player:buzz',
   PLAYER_REQUEST_NAME_CHANGE: 'player:requestNameChange',
+  PLAYER_SUBMIT_FINAL_ANSWER: 'player:submitFinalAnswer',
+  PLAYER_SUBMIT_FINAL_WAGER: 'player:submitFinalWager',
 
   // Server → Admin
   SERVER_PLAYER_JOINED: 'server:playerJoined',
@@ -35,6 +40,8 @@ module.exports = {
   SERVER_PLAYER_LIST: 'server:playerList',
   SERVER_NAME_CHANGE_REQUEST: 'server:nameChangeRequest',
   SERVER_INFO: 'server:info',
+  SERVER_FINAL_ANSWERS: 'server:finalAnswers',
+  SERVER_FINAL_WAGERS: 'server:finalWagers',
 
   // Server → Player
   SERVER_JOIN_RESULT: 'server:joinResult',
@@ -46,4 +53,9 @@ module.exports = {
   ROUND_IDLE: 'IDLE',
   ROUND_OPEN: 'OPEN',
   ROUND_CLOSED: 'CLOSED',
+
+  // Player interaction modes
+  MODE_BUZZER: 'BUZZER',
+  MODE_FINAL_WAGER: 'FINAL_WAGER',
+  MODE_FINAL_INPUT: 'FINAL_INPUT',
 };

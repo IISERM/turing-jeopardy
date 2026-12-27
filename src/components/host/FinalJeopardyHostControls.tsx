@@ -3,8 +3,12 @@ import { motion } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
 import { Search, Trophy } from 'lucide-react';
 import { getSortedTeamsWithRank } from '../../utils/teams';
+import { sortFinalJeopardyTeams } from '../../utils/finalJeopardy';
+import type { UseBuzzerResult } from '../../hooks/useBuzzer';
 import { FinalJeopardyTeamCard } from './FinalJeopardyTeamCard';
 import { FinalJeopardyTimerBar } from './FinalJeopardyTimerBar';
+import { FinalJeopardySubmissionsBar } from './FinalJeopardySubmissionsBar';
+import { FinalJeopardyClueSummary } from './FinalJeopardyClueSummary';
 
 const FINAL_PHASE_TABS = [
   { id: 'TITLE', label: '1. Title' },
@@ -14,7 +18,13 @@ const FINAL_PHASE_TABS = [
   { id: 'REVEAL', label: '5. Answer' },
 ] as const;
 
-export const FinalJeopardyHostControls: React.FC = () => {
+interface FinalJeopardyHostControlsProps {
+  buzzer: UseBuzzerResult;
+}
+
+export const FinalJeopardyHostControls: React.FC<FinalJeopardyHostControlsProps> = ({
+  buzzer,
+}) => {
   const {
     pack,
     teams,
@@ -32,19 +42,60 @@ export const FinalJeopardyHostControls: React.FC = () => {
   const [filterQuery, setFilterQuery] = useState('');
   const fj = pack.finalJeopardy;
 
+  const sortedTeams = useMemo(
+    () => sortFinalJeopardyTeams(getSortedTeamsWithRank(teams), fj.probableAnswers),
+    [teams, fj.probableAnswers]
+  );
+
   const visibleTeams = useMemo(() => {
-    const ranked = getSortedTeamsWithRank(teams);
     const q = filterQuery.trim().toLowerCase();
-    return q ? ranked.filter(({ team }) => team.name.toLowerCase().includes(q)) : ranked;
-  }, [teams, filterQuery]);
+    return q ? sortedTeams.filter(({ team }) => team.name.toLowerCase().includes(q)) : sortedTeams;
+  }, [sortedTeams, filterQuery]);
+
+  const isWagerPhase = finalPhase === 'WAGER';
+  const submittedCount = sortedTeams.filter(({ team }) => !!team.finalAnswer?.trim()).length;
+  const matchedCount = sortedTeams.filter(({ match }) => match.isLikelyCorrect).length;
+  const wageredTeamIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const entry of buzzer.finalWagers) {
+      const id = buzzer.resolveBoardTeamId(entry.teamName, teams);
+      if (id) ids.add(id);
+    }
+    return ids;
+  }, [buzzer.finalWagers, buzzer.resolveBoardTeamId, teams]);
+  const unmatchedNames = useMemo(() => {
+    const source = isWagerPhase ? buzzer.finalWagers : buzzer.finalAnswers;
+    return source
+      .filter((entry) => !buzzer.resolveBoardTeamId(entry.teamName, teams))
+      .map((entry) => entry.teamName);
+  }, [isWagerPhase, buzzer.finalWagers, buzzer.finalAnswers, buzzer.resolveBoardTeamId, teams]);
+
+  const handleClearWagers = () => {
+    buzzer.clearFinalWagers();
+    for (const team of teams) {
+      if (team.finalWager) {
+        updateTeam(team.id, { finalWager: 0 });
+      }
+    }
+  };
+
+  const handleClearAnswers = () => {
+    buzzer.clearFinalAnswers();
+    for (const team of teams) {
+      if (team.finalAnswer) {
+        updateTeam(team.id, { finalAnswer: '' });
+      }
+    }
+  };
 
   return (
     <div
-      className="flex flex-col gap-3 flex-1 min-h-0"
+      className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto"
       style={{
         background: 'var(--host-surface-1)',
         borderRadius: 'var(--radius-lg)',
         padding: 'var(--host-card-padding)',
+        scrollbarWidth: 'thin',
       }}
     >
       {/* ── Top Bar: Title & Phase Selectors ── */}
@@ -92,63 +143,21 @@ export const FinalJeopardyHostControls: React.FC = () => {
         onResetTimer={() => resetFinalTimer(40)}
       />
 
-      {/* ── Final Clue & Secret Answer Split ── */}
-      <div
-        className={`grid grid-cols-1 md:grid-cols-2 gap-3 ${
-          teams.length <= 8 ? 'flex-1 min-h-0' : 'shrink-0'
-        }`}
-      >
-        <div
-          className="p-3.5 flex flex-col min-h-0 overflow-y-auto"
-          style={{
-            background: 'var(--host-surface-2)',
-            borderRadius: 'var(--radius-card-inner)',
-            scrollbarWidth: 'thin',
-          }}
-        >
-          <span
-            className="text-[10px] uppercase font-bold tracking-wider block mb-1"
-            style={{ color: 'rgba(255, 255, 255, 0.45)' }}
-          >
-            Final Clue
-          </span>
-          <p
-            className="text-sm font-semibold leading-relaxed"
-            style={{ color: 'rgba(255, 255, 255, 0.9)' }}
-          >
-            {fj.clueText}
-          </p>
-          {fj.codeSnippet && (
-            <pre
-              className="mt-2 p-2.5 font-mono text-xs overflow-x-auto text-award"
-              style={{
-                background: 'var(--host-bg)',
-                borderRadius: 'var(--radius-card-inner)',
-              }}
-            >
-              <code>{fj.codeSnippet}</code>
-            </pre>
-          )}
-        </div>
+      {/* ── Live Submission Status Bar ── */}
+      <FinalJeopardySubmissionsBar
+        buzzer={buzzer}
+        isWagerPhase={isWagerPhase}
+        wageredCount={wageredTeamIds.size}
+        submittedCount={submittedCount}
+        totalTeams={teams.length}
+        matchedCount={matchedCount}
+        unmatchedNames={unmatchedNames}
+        onClearWagers={handleClearWagers}
+        onClearAnswers={handleClearAnswers}
+      />
 
-        <div
-          className="p-3.5 flex flex-col min-h-0 overflow-y-auto bg-emerald-500/10"
-          style={{ borderRadius: 'var(--radius-card-inner)', scrollbarWidth: 'thin' }}
-        >
-          <span
-            className="text-[10px] uppercase font-bold tracking-wider block mb-1"
-            style={{ color: 'var(--color-award)' }}
-          >
-            Answer
-          </span>
-          <p
-            className="text-base font-black leading-relaxed tracking-wide"
-            style={{ color: 'var(--color-award)' }}
-          >
-            {fj.answerText}
-          </p>
-        </div>
-      </div>
+      {/* ── Final Clue & Secret Answer Split ── */}
+      <FinalJeopardyClueSummary clue={fj} expand={teams.length <= 8} />
 
       {/* ── Teams Final Wager & Adjudication Cards ── */}
       {teams.length > 8 && (
@@ -173,11 +182,13 @@ export const FinalJeopardyHostControls: React.FC = () => {
         }`}
         style={{ scrollbarWidth: 'thin' }}
       >
-        {visibleTeams.map(({ team, rank }) => (
+        {visibleTeams.map(({ team, rank, match }) => (
           <FinalJeopardyTeamCard
             key={team.id}
             team={team}
             rank={rank}
+            match={match}
+            wagerSubmitted={wageredTeamIds.has(team.id)}
             onUpdateWager={(wager) => updateTeam(team.id, { finalWager: wager })}
             onAdjustScore={(delta) => adjustScore(team.id, delta)}
           />

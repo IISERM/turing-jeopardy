@@ -9,17 +9,27 @@ const {
     ROUND_IDLE,
     ROUND_OPEN,
     ROUND_CLOSED,
+    MODE_BUZZER,
+    MODE_FINAL_WAGER,
+    MODE_FINAL_INPUT,
 } = require('../src/shared/events.js');
+
+const MAX_FINAL_ANSWER_LENGTH = 140;
 
 class Session {
     constructor() {
         this.roundNumber = 1;
         this.roundState = ROUND_IDLE;
-        this.buzzes = [];          // Ordered array of { teamName, timestamp, rank }
-        this.rounds = [];          // History: [{ roundNumber, buzzes }]
-        this.players = new Map();  // Map<socketId, { teamName, joinOrder, buzzed, online, clientToken }>
-        this.allowedTeams = [];    // Synced from Host: [{ id, name, color, score }]
-        this.roundOpenedAt = null; // process.hrtime.bigint() when round opened
+        this.mode = MODE_BUZZER;       // 'BUZZER' | 'FINAL_WAGER' | 'FINAL_INPUT'
+        this.finalWagerOpen = false;
+        this.finalInputOpen = false;
+        this.finalWagers = new Map();  // Map<teamNameLower, { teamName, wager, submittedAt }>
+        this.finalAnswers = new Map(); // Map<teamNameLower, { teamName, answer, submittedAt }>
+        this.buzzes = [];              // Ordered array of { teamName, timestamp, rank }
+        this.rounds = [];              // History: [{ roundNumber, buzzes }]
+        this.players = new Map();      // Map<socketId, { teamName, joinOrder, buzzed, online, clientToken }>
+        this.allowedTeams = [];        // Synced from Host: [{ id, name, color, score }]
+        this.roundOpenedAt = null;     // process.hrtime.bigint() when round opened
         this.joinLocked = false;
         this.joinCounter = 0;
     }
@@ -82,7 +92,25 @@ class Session {
         }
 
         this.allowedTeams = next;
-        return { removed, renamed };
+
+        // Re-clamp any submitted wagers if a team's authoritative score dropped
+        let wagersClamped = false;
+        for (const t of this.allowedTeams) {
+            const key = t.name.toLowerCase();
+            if (this.finalWagers.has(key)) {
+                const maxAllowed = Math.max(0, Math.floor(t.score || 0));
+                const existing = this.finalWagers.get(key);
+                if (existing.wager > maxAllowed) {
+                    this.finalWagers.set(key, {
+                        ...existing,
+                        wager: maxAllowed,
+                        submittedAt: Date.now(),
+                    });
+                    wagersClamped = true;
+                }
+            }
+        }
+        return { removed, renamed, wagersClamped };
     }
 
     getAllowedTeams() {
@@ -132,7 +160,15 @@ class Session {
                     online: true,
                     clientToken: token || player.clientToken,
                 });
-                return { success: true, teamName: player.teamName, joinOrder: existingOrder };
+                const saved = this.finalAnswers.get(player.teamName.toLowerCase());
+                const savedWager = this.finalWagers.get(player.teamName.toLowerCase());
+                return {
+                    success: true,
+                    teamName: player.teamName,
+                    joinOrder: existingOrder,
+                    finalAnswer: saved ? saved.answer : '',
+                    finalWager: savedWager ? savedWager.wager : null,
+                };
             }
         }
 
@@ -149,7 +185,15 @@ class Session {
             clientToken: token,
         });
 
-        return { success: true, teamName: trimmed, joinOrder: this.joinCounter };
+        const saved = this.finalAnswers.get(trimmed.toLowerCase());
+        const savedWager = this.finalWagers.get(trimmed.toLowerCase());
+        return {
+            success: true,
+            teamName: trimmed,
+            joinOrder: this.joinCounter,
+            finalAnswer: saved ? saved.answer : '',
+            finalWager: savedWager ? savedWager.wager : null,
+        };
     }
 
     removePlayer(socketId) {
@@ -201,6 +245,8 @@ class Session {
 
     clearPlayers() {
         this.players.clear();
+        this.finalWagers.clear();
+        this.finalAnswers.clear();
         this.joinCounter = 0;
     }
 
@@ -233,6 +279,20 @@ class Session {
             if (buzz.teamName === oldName) {
                 buzz.teamName = trimmed;
             }
+        }
+
+        // Migrate any submitted Final Jeopardy answer & wager to the new team name
+        const oldKey = oldName.toLowerCase();
+        const newKey = trimmed.toLowerCase();
+        if (this.finalAnswers.has(oldKey)) {
+            const existing = this.finalAnswers.get(oldKey);
+            this.finalAnswers.delete(oldKey);
+            this.finalAnswers.set(newKey, { ...existing, teamName: trimmed });
+        }
+        if (this.finalWagers.has(oldKey)) {
+            const existing = this.finalWagers.get(oldKey);
+            this.finalWagers.delete(oldKey);
+            this.finalWagers.set(newKey, { ...existing, teamName: trimmed });
         }
 
         return { success: true, oldName, newName: trimmed };
@@ -299,9 +359,140 @@ class Session {
         return this.roundNumber;
     }
 
+    // ── Mode & Final Jeopardy Wager / Answer Handling ──
+
+    setMode(mode, isOpen = false) {
+        const nextMode =
+            mode === MODE_FINAL_WAGER
+                ? MODE_FINAL_WAGER
+                : mode === MODE_FINAL_INPUT
+                    ? MODE_FINAL_INPUT
+                    : MODE_BUZZER;
+        const nextWagerOpen = nextMode === MODE_FINAL_WAGER ? !!isOpen : false;
+        const nextInputOpen = nextMode === MODE_FINAL_INPUT ? !!isOpen : false;
+        const changed =
+            this.mode !== nextMode ||
+            this.finalWagerOpen !== nextWagerOpen ||
+            this.finalInputOpen !== nextInputOpen;
+        this.mode = nextMode;
+        this.finalWagerOpen = nextWagerOpen;
+        this.finalInputOpen = nextInputOpen;
+        if (changed && nextMode !== MODE_BUZZER) {
+            this.roundState = ROUND_IDLE;
+            this.roundOpenedAt = null;
+        }
+        return changed;
+    }
+
+    recordFinalWager(socketId, rawWager) {
+        if (this.mode !== MODE_FINAL_WAGER) {
+            return { success: false, error: 'Wagers are only accepted during Final Jeopardy wagering.' };
+        }
+        if (!this.finalWagerOpen) {
+            return { success: false, error: 'Wagering is currently closed.' };
+        }
+        const player = this.players.get(socketId);
+        if (!player) {
+            return { success: false, error: 'Player not found.' };
+        }
+        const teamKey = player.teamName.toLowerCase();
+        const teamEntry = this.allowedTeams.find((t) => t.name.toLowerCase() === teamKey);
+        if (!teamEntry) {
+            return { success: false, error: 'Your team is not linked to the scoreboard. Ask the host.' };
+        }
+
+        // Strict integer validation (rejects NaN, floats, strings with junk, booleans, objects)
+        let parsed = null;
+        if (typeof rawWager === 'number') {
+            if (!Number.isFinite(rawWager) || !Number.isInteger(rawWager)) {
+                return { success: false, error: 'Wager must be a whole number.' };
+            }
+            parsed = rawWager;
+        } else if (typeof rawWager === 'string') {
+            const trimmed = rawWager.trim();
+            if (!/^-?\d+$/.test(trimmed)) {
+                return { success: false, error: 'Wager must be a whole number.' };
+            }
+            parsed = Number(trimmed);
+            if (!Number.isSafeInteger(parsed)) {
+                return { success: false, error: 'Wager must be a valid whole number.' };
+            }
+        } else {
+            return { success: false, error: 'Wager must be a whole number.' };
+        }
+
+        if (parsed < 0) {
+            return { success: false, error: 'Wager cannot be negative.' };
+        }
+
+        const maxAllowed = Math.max(0, Math.floor(Number.isFinite(teamEntry.score) ? teamEntry.score : 0));
+        if (parsed > maxAllowed) {
+            return {
+                success: false,
+                error:
+                    maxAllowed === 0
+                        ? 'With 0 or negative points, your max wager is 0.'
+                        : `Wager cannot exceed your current points (${maxAllowed.toLocaleString()}).`,
+            };
+        }
+
+        const entry = {
+            teamName: player.teamName,
+            wager: parsed,
+            submittedAt: Date.now(),
+        };
+        this.finalWagers.set(teamKey, entry);
+        return { success: true, ...entry, maxAllowed };
+    }
+
+    clearFinalWagers() {
+        this.finalWagers.clear();
+        return true;
+    }
+
+    getFinalWagers() {
+        return Array.from(this.finalWagers.values()).sort((a, b) => a.submittedAt - b.submittedAt);
+    }
+
+    recordFinalAnswer(socketId, rawAnswer) {
+        if (this.mode !== MODE_FINAL_INPUT) {
+            return { success: false, error: 'Text answers are only accepted during Final Jeopardy.' };
+        }
+        if (!this.finalInputOpen) {
+            return { success: false, error: 'Answer submissions are currently closed.' };
+        }
+        const player = this.players.get(socketId);
+        if (!player) {
+            return { success: false, error: 'Player not found.' };
+        }
+        const cleaned = String(rawAnswer || '').replace(/\s+/g, ' ').trim().slice(0, MAX_FINAL_ANSWER_LENGTH);
+        if (!cleaned) {
+            return { success: false, error: 'Please enter an answer before submitting.' };
+        }
+        const entry = {
+            teamName: player.teamName,
+            answer: cleaned,
+            submittedAt: Date.now(),
+        };
+        this.finalAnswers.set(player.teamName.toLowerCase(), entry);
+        return { success: true, ...entry };
+    }
+
+    clearFinalAnswers() {
+        this.finalAnswers.clear();
+        return true;
+    }
+
+    getFinalAnswers() {
+        return Array.from(this.finalAnswers.values()).sort((a, b) => a.submittedAt - b.submittedAt);
+    }
+
     // ── Buzz Handling ──
 
     recordBuzz(socketId) {
+        if (this.mode !== MODE_BUZZER) {
+            return { success: false, error: 'Buzzers are disabled during Final Jeopardy.' };
+        }
         if (this.roundState !== ROUND_OPEN) {
             return { success: false, error: 'Buzzer is not open.' };
         }
@@ -341,6 +532,9 @@ class Session {
         return {
             roundNumber: this.roundNumber,
             state: this.roundState,
+            mode: this.mode,
+            finalWagerOpen: this.finalWagerOpen,
+            finalInputOpen: this.finalInputOpen,
             buzzes: this.buzzes,
             joinLocked: this.joinLocked,
         };

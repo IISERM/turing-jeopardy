@@ -28,8 +28,10 @@ export const HostView: React.FC = () => {
     currentRound,
     activeClue,
     finalPhase,
+    finalTimerSeconds = 40,
     finalTimerRunning,
     setRound,
+    updateTeam,
     triggerSfx,
     triggerBuzzAudio,
     stopAllSfx,
@@ -43,7 +45,16 @@ export const HostView: React.FC = () => {
   // Claim global single-machine audio playback while Host Console is mounted
   useEffect(() => registerAudioRole('host'), []);
 
-  useHostBuzzerSync({ buzzer, teams, activeClue, triggerBuzzAudio });
+  useHostBuzzerSync({
+    buzzer,
+    teams,
+    currentRound,
+    finalPhase,
+    finalTimerSeconds,
+    activeClue,
+    triggerBuzzAudio,
+    updateTeam,
+  });
 
   const isFinalThink = currentRound === 'final' && finalPhase === 'CLUE_THINK';
   const isTimerRunning = !!activeClue?.timerRunning || (isFinalThink && !!finalTimerRunning);
@@ -77,17 +88,17 @@ export const HostView: React.FC = () => {
       } else if (e.code === 'Space' && (activeClue?.phase === 'CLUE_OPEN' || isFinalThink)) {
         e.preventDefault();
         toggleTimer();
-      } else if (e.key.toLowerCase() === 'b') {
+      } else if (e.key.toLowerCase() === 'b' && currentRound !== 'final') {
         e.preventDefault();
         buzzer.openBuzzer();
-      } else if (e.key.toLowerCase() === 'r') {
+      } else if (e.key.toLowerCase() === 'r' && currentRound !== 'final') {
         e.preventDefault();
         buzzer.resetBuzzer();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeClue?.phase, isFinalThink, triggerSfx, stopAllSfx, toggleTimer, buzzer.openBuzzer, buzzer.resetBuzzer]);
+  }, [currentRound, activeClue?.phase, isFinalThink, triggerSfx, stopAllSfx, toggleTimer, buzzer.openBuzzer, buzzer.resetBuzzer]);
 
   const openProjectorWindow = () => {
     window.open(

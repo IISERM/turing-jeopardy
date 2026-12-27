@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { FinalJeopardyClue } from '../../types/game';
-import { Trophy, Code, Image as ImageIcon } from 'lucide-react';
+import { Trophy, Code, Image as ImageIcon, CheckCircle2 } from 'lucide-react';
+import { parseProbableAnswersInput } from '../../utils/finalJeopardy';
 
 interface Props {
   finalJeopardy: FinalJeopardyClue;
@@ -8,6 +9,29 @@ interface Props {
 }
 
 export const FinalJeopardyEditor: React.FC<Props> = ({ finalJeopardy, onUpdate }) => {
+  const [probableText, setProbableText] = useState(() =>
+    (finalJeopardy.probableAnswers ?? []).join(', ')
+  );
+
+  // Sync local text if pack is imported or reset externally
+  useEffect(() => {
+    const incoming = (finalJeopardy.probableAnswers ?? []).join(', ');
+    if (
+      parseProbableAnswersInput(probableText).join('|').toLowerCase() !==
+      (finalJeopardy.probableAnswers ?? []).join('|').toLowerCase()
+    ) {
+      setProbableText(incoming);
+    }
+  }, [finalJeopardy.probableAnswers]);
+
+  const parsedProbable = parseProbableAnswersInput(probableText);
+
+  const handleProbableChange = (value: string) => {
+    setProbableText(value);
+    const parsed = parseProbableAnswersInput(value);
+    onUpdate('probableAnswers', parsed.length > 0 ? parsed : undefined);
+  };
+
   return (
     <div className="space-y-5">
       {/* Banner */}
@@ -86,6 +110,38 @@ export const FinalJeopardyEditor: React.FC<Props> = ({ finalJeopardy, onUpdate }
             placeholder="Write the answer..."
             className="w-full px-4 py-2.5 rounded-2xl bg-emerald-500/10 focus:ring-2 focus:ring-emerald-500/50 text-sm font-semibold text-emerald-300 placeholder-emerald-300/30 outline-none resize-y"
           />
+        </div>
+
+        {/* Probably Correct Answers (Host-only substring highlights) */}
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-award flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5" /> Probably Correct Answers
+            </label>
+            <span className="text-[10px]" style={{ color: 'var(--host-text-subtle)' }}>
+              Comma or newline separated · matched on Host only
+            </span>
+          </div>
+          <input
+            type="text"
+            value={probableText}
+            onChange={(e) => handleProbableChange(e.target.value)}
+            placeholder="e.g. RSA, Rivest, Shamir, Adleman"
+            className="w-full px-4 py-2 rounded-full focus:ring-2 focus:ring-emerald-500/50 text-xs font-semibold text-emerald-200 placeholder-white/25 outline-none"
+            style={{ background: 'var(--host-surface-2)' }}
+          />
+          {parsedProbable.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {parsedProbable.map((token) => (
+                <span
+                  key={token}
+                  className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-award"
+                >
+                  {token}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Optional Code / Media Grid */}

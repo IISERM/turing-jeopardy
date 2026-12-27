@@ -43,6 +43,7 @@ export interface FinalJeopardyClue {
   clueText: string;
   codeSnippet?: string;
   answerText: string;
+  probableAnswers?: string[]; // Case-insensitive substrings highlighted during FJ review
   imageUrl?: string;
 }
 

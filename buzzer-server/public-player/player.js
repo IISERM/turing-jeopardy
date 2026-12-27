@@ -6,6 +6,8 @@
     const EVENTS = {
         PLAYER_JOIN: 'player:join',
         PLAYER_BUZZ: 'player:buzz',
+        PLAYER_SUBMIT_FINAL_ANSWER: 'player:submitFinalAnswer',
+        PLAYER_SUBMIT_FINAL_WAGER: 'player:submitFinalWager',
         SERVER_JOIN_RESULT: 'server:joinResult',
         SERVER_ROUND_STATE: 'server:roundState',
         SERVER_BUZZ_RANK: 'server:buzzRank',
@@ -15,11 +17,19 @@
         ROUND_IDLE: 'IDLE',
         ROUND_OPEN: 'OPEN',
         ROUND_CLOSED: 'CLOSED',
+        MODE_BUZZER: 'BUZZER',
+        MODE_FINAL_WAGER: 'FINAL_WAGER',
+        MODE_FINAL_INPUT: 'FINAL_INPUT',
     };
 
     let socket;
     let teamName = '';
     let hasBuzzed = false;
+    let currentMode = EVENTS.MODE_BUZZER;
+    let finalWagerOpen = false;
+    let finalInputOpen = false;
+    let lastSubmittedWager = null;
+    let lastSubmittedAnswer = '';
     let cachedTeams = [];
     let cachedJoinLocked = false;
 
@@ -55,6 +65,20 @@
     const $teamScore = document.getElementById('team-score');
     const $statusMsg = document.getElementById('status-msg');
     const $btnBuzz = document.getElementById('btn-buzz');
+    const $finalWagerPanel = document.getElementById('final-wager-panel');
+    const $finalWagerInput = document.getElementById('final-wager-input');
+    const $btnSubmitFinalWager = document.getElementById('btn-submit-final-wager');
+    const $finalWagerError = document.getElementById('final-wager-error');
+    const $finalWagerSaved = document.getElementById('final-wager-saved');
+    const $finalWagerSavedText = document.getElementById('final-wager-saved-text');
+    const $finalWagerHint = document.getElementById('final-wager-hint');
+    const $finalAnswerPanel = document.getElementById('final-answer-panel');
+    const $finalAnswerInput = document.getElementById('final-answer-input');
+    const $btnSubmitFinalAnswer = document.getElementById('btn-submit-final-answer');
+    const $finalAnswerError = document.getElementById('final-answer-error');
+    const $finalAnswerSaved = document.getElementById('final-answer-saved');
+    const $finalAnswerSavedText = document.getElementById('final-answer-saved-text');
+    const $finalAnswerHint = document.getElementById('final-answer-hint');
     const $rankDisplay = document.getElementById('rank-display');
     const $rankIcon = document.getElementById('rank-icon');
     const $rankText = document.getElementById('rank-text');
@@ -137,6 +161,12 @@
                 teamName = result.teamName;
                 localStorage.setItem('zenith-team', teamName);
                 $teamLabel.textContent = teamName;
+                if (typeof result.finalAnswer === 'string' && result.finalAnswer) {
+                    setSavedFinalAnswer(result.finalAnswer);
+                }
+                if (typeof result.finalWager === 'number' && Number.isFinite(result.finalWager)) {
+                    setSavedFinalWager(result.finalWager);
+                }
                 updateTeamScore();
                 $joinScreen.classList.add('hidden');
                 $buzzerScreen.classList.remove('hidden');
@@ -165,6 +195,31 @@
         $teamScore.textContent = Math.round(match.score).toLocaleString();
         $teamScoreBadge.classList.toggle('is-negative', match.score < 0);
         $teamScoreBadge.classList.remove('hidden');
+        syncWagerBounds();
+    }
+
+    function getTeamMaxWager() {
+        const normalized = teamName.trim().toLowerCase();
+        const match = normalized
+            ? cachedTeams.find((t) => String(t.name || '').trim().toLowerCase() === normalized)
+            : null;
+        if (!match || typeof match.score !== 'number' || !Number.isFinite(match.score)) {
+            return null;
+        }
+        return Math.max(0, Math.floor(match.score));
+    }
+
+    function syncWagerBounds() {
+        const maxWager = getTeamMaxWager();
+        if ($finalWagerInput && maxWager !== null) {
+            $finalWagerInput.max = String(maxWager);
+        }
+        if (lastSubmittedWager !== null && maxWager !== null && lastSubmittedWager > maxWager) {
+            setSavedFinalWager(maxWager);
+        }
+        if (currentMode === EVENTS.MODE_FINAL_WAGER) {
+            syncFinalWagerHint();
+        }
     }
 
     function renderTeamPicker(teams, joinLocked) {
@@ -242,6 +297,12 @@
             if (result.success) {
                 teamName = result.teamName;
                 $teamLabel.textContent = teamName;
+                if (typeof result.finalAnswer === 'string' && result.finalAnswer) {
+                    setSavedFinalAnswer(result.finalAnswer);
+                }
+                if (typeof result.finalWager === 'number' && Number.isFinite(result.finalWager)) {
+                    setSavedFinalWager(result.finalWager);
+                }
                 updateTeamScore();
                 $joinScreen.classList.add('hidden');
                 $buzzerScreen.classList.remove('hidden');
@@ -252,10 +313,245 @@
         });
     }
 
+    // ── Mode & Final Jeopardy Wager / Answer UI ──
+    function setSavedFinalWager(wager) {
+        if (typeof wager === 'number' && Number.isFinite(wager)) {
+            lastSubmittedWager = wager;
+        } else {
+            lastSubmittedWager = null;
+        }
+        if ($finalWagerSaved && $finalWagerSavedText) {
+            if (lastSubmittedWager !== null) {
+                $finalWagerSavedText.textContent = 'Saved: ' + lastSubmittedWager.toLocaleString();
+                $finalWagerSaved.classList.remove('hidden');
+            } else {
+                $finalWagerSavedText.textContent = '';
+                $finalWagerSaved.classList.add('hidden');
+            }
+        }
+        if ($finalWagerInput && lastSubmittedWager !== null && !$finalWagerInput.value.trim()) {
+            $finalWagerInput.value = String(lastSubmittedWager);
+        }
+        syncFinalWagerLabel();
+    }
+
+    function syncFinalWagerLabel() {
+        if (!$btnSubmitFinalWager) return;
+        if (!finalWagerOpen) {
+            $btnSubmitFinalWager.textContent = lastSubmittedWager !== null ? 'Locked' : 'Closed';
+            return;
+        }
+        $btnSubmitFinalWager.textContent = lastSubmittedWager !== null ? 'Update' : 'Submit';
+    }
+
+    function syncFinalWagerHint() {
+        if (!$finalWagerHint) return;
+        const maxWager = getTeamMaxWager();
+        if (!finalWagerOpen) {
+            $finalWagerHint.textContent =
+                lastSubmittedWager !== null ? 'Wagering closed — wager locked' : 'Waiting for wagering to open';
+            return;
+        }
+        if (maxWager === null) {
+            $finalWagerHint.textContent = 'Editable until wagering closes';
+        } else if (maxWager === 0) {
+            $finalWagerHint.textContent = 'Max: 0 · Editable until wagering closes';
+        } else {
+            $finalWagerHint.textContent = 'Max: ' + maxWager.toLocaleString() + ' · Editable until wagering closes';
+        }
+    }
+
+    function showFinalWagerError(msg) {
+        if (!$finalWagerError) return;
+        $finalWagerError.textContent = msg;
+        $finalWagerError.classList.remove('hidden');
+    }
+
+    function submitFinalWager() {
+        if (currentMode !== EVENTS.MODE_FINAL_WAGER || !finalWagerOpen) return;
+        if (!socket || !socket.connected) {
+            showFinalWagerError('Not connected to server yet.');
+            return;
+        }
+        const raw = $finalWagerInput ? $finalWagerInput.value.trim() : '';
+        if (!/^\d+$/.test(raw)) {
+            showFinalWagerError('Enter a whole number (0 or higher).');
+            return;
+        }
+        const wager = Number(raw);
+        const maxWager = getTeamMaxWager();
+        if (!Number.isSafeInteger(wager) || wager < 0) {
+            showFinalWagerError('Enter a valid non-negative whole number.');
+            return;
+        }
+        if (maxWager !== null && wager > maxWager) {
+            showFinalWagerError(
+                maxWager === 0
+                    ? 'With 0 or negative points, your max wager is 0.'
+                    : 'Wager cannot exceed ' + maxWager.toLocaleString() + '.'
+            );
+            return;
+        }
+        if ($finalWagerError) $finalWagerError.classList.add('hidden');
+        $btnSubmitFinalWager.disabled = true;
+        $btnSubmitFinalWager.textContent = 'Saving...';
+
+        socket.emit(EVENTS.PLAYER_SUBMIT_FINAL_WAGER, { wager }, (result) => {
+            if (result && result.success) {
+                setSavedFinalWager(result.wager);
+                if (navigator.vibrate) navigator.vibrate(100);
+                if ($finalWagerInput) $finalWagerInput.value = String(result.wager);
+            } else {
+                showFinalWagerError((result && result.error) || 'Could not submit wager.');
+            }
+            if ($btnSubmitFinalWager) {
+                $btnSubmitFinalWager.disabled = !finalWagerOpen;
+            }
+            syncFinalWagerLabel();
+            syncFinalWagerHint();
+        });
+    }
+
+    function setSavedFinalAnswer(answer) {
+        lastSubmittedAnswer = answer || '';
+        if ($finalAnswerSaved && $finalAnswerSavedText) {
+            if (lastSubmittedAnswer) {
+                $finalAnswerSavedText.textContent = 'Saved: ' + lastSubmittedAnswer;
+                $finalAnswerSaved.classList.remove('hidden');
+            } else {
+                $finalAnswerSavedText.textContent = '';
+                $finalAnswerSaved.classList.add('hidden');
+            }
+        }
+        if ($finalAnswerInput && lastSubmittedAnswer && !$finalAnswerInput.value.trim()) {
+            $finalAnswerInput.value = lastSubmittedAnswer;
+        }
+        syncFinalSubmitLabel();
+    }
+
+    function syncFinalSubmitLabel() {
+        if (!$btnSubmitFinalAnswer) return;
+        if (!finalInputOpen) {
+            $btnSubmitFinalAnswer.textContent = lastSubmittedAnswer ? 'Locked' : 'Closed';
+            return;
+        }
+        $btnSubmitFinalAnswer.textContent = lastSubmittedAnswer ? 'Update' : 'Submit';
+    }
+
+    function renderModeUI() {
+        const isWager = currentMode === EVENTS.MODE_FINAL_WAGER;
+        const isFinal = currentMode === EVENTS.MODE_FINAL_INPUT;
+        $buzzerScreen.setAttribute('data-mode', currentMode);
+        $btnBuzz.classList.toggle('hidden', isWager || isFinal);
+        if ($finalWagerPanel) {
+            $finalWagerPanel.classList.toggle('hidden', !isWager);
+        }
+        if ($finalAnswerPanel) {
+            $finalAnswerPanel.classList.toggle('hidden', !isFinal);
+        }
+        if (isWager) {
+            $btnBuzz.disabled = true;
+            $btnBuzz.classList.remove('animate-buzzer-pulse');
+            $rankDisplay.classList.add('hidden');
+            const maxWager = getTeamMaxWager();
+            const linked = maxWager !== null;
+            if ($finalWagerInput) {
+                $finalWagerInput.disabled = !finalWagerOpen || !linked;
+                if (linked) $finalWagerInput.max = String(maxWager);
+            }
+            if ($btnSubmitFinalWager) {
+                $btnSubmitFinalWager.disabled = !finalWagerOpen || !linked;
+            }
+            if ($finalWagerError && linked) $finalWagerError.classList.add('hidden');
+            syncFinalWagerLabel();
+            syncFinalWagerHint();
+            $statusMsg.innerHTML = '';
+            $statusMsg.classList.add('hidden');
+            if (!linked && finalWagerOpen) {
+                showFinalWagerError('Team not linked to scoreboard. Ask the host.');
+            }
+        } else if (isFinal) {
+            $btnBuzz.disabled = true;
+            $btnBuzz.classList.remove('animate-buzzer-pulse');
+            $rankDisplay.classList.add('hidden');
+            if ($finalAnswerInput) $finalAnswerInput.disabled = !finalInputOpen;
+            if ($btnSubmitFinalAnswer) $btnSubmitFinalAnswer.disabled = !finalInputOpen;
+            syncFinalSubmitLabel();
+            $statusMsg.innerHTML = '';
+            $statusMsg.classList.add('hidden');
+            if ($finalAnswerHint) {
+                if (finalInputOpen) {
+                    $finalAnswerHint.textContent = 'Editable until submissions close';
+                } else {
+                    $finalAnswerHint.textContent = lastSubmittedAnswer
+                        ? 'Submissions closed — answer locked'
+                        : 'Waiting for submissions to open';
+                }
+            }
+        } else {
+            $statusMsg.classList.remove('hidden');
+        }
+    }
+
+    function showFinalAnswerError(msg) {
+        if (!$finalAnswerError) return;
+        $finalAnswerError.textContent = msg;
+        $finalAnswerError.classList.remove('hidden');
+    }
+
+    function submitFinalAnswer() {
+        if (currentMode !== EVENTS.MODE_FINAL_INPUT || !finalInputOpen) return;
+        if (!socket || !socket.connected) {
+            showFinalAnswerError('Not connected to server yet.');
+            return;
+        }
+        const answer = $finalAnswerInput ? $finalAnswerInput.value.replace(/\s+/g, ' ').trim() : '';
+        if (!answer) {
+            showFinalAnswerError('Please type an answer first.');
+            return;
+        }
+        if ($finalAnswerError) $finalAnswerError.classList.add('hidden');
+        $btnSubmitFinalAnswer.disabled = true;
+        $btnSubmitFinalAnswer.textContent = 'Submitting...';
+
+        socket.emit(EVENTS.PLAYER_SUBMIT_FINAL_ANSWER, { answer }, (result) => {
+            if (result && result.success) {
+                setSavedFinalAnswer(result.answer);
+                if (navigator.vibrate) navigator.vibrate(100);
+                if ($finalAnswerInput) $finalAnswerInput.value = result.answer;
+            } else {
+                showFinalAnswerError((result && result.error) || 'Could not submit answer.');
+            }
+            if ($btnSubmitFinalAnswer) {
+                $btnSubmitFinalAnswer.disabled = !finalInputOpen;
+            }
+            syncFinalSubmitLabel();
+        });
+    }
+
     // ── Buzzer State ──
     function updateBuzzerState(data) {
         const state = typeof data === 'string' ? data : data.state;
         const isReopen = !!(data && data.reopen);
+        if (data && typeof data.mode === 'string') {
+            currentMode =
+                data.mode === EVENTS.MODE_FINAL_WAGER
+                    ? EVENTS.MODE_FINAL_WAGER
+                    : data.mode === EVENTS.MODE_FINAL_INPUT
+                        ? EVENTS.MODE_FINAL_INPUT
+                        : EVENTS.MODE_BUZZER;
+        }
+        if (data && typeof data.finalWagerOpen === 'boolean') {
+            finalWagerOpen = data.finalWagerOpen;
+        }
+        if (data && typeof data.finalInputOpen === 'boolean') {
+            finalInputOpen = data.finalInputOpen;
+        }
+        if (currentMode === EVENTS.MODE_FINAL_WAGER || currentMode === EVENTS.MODE_FINAL_INPUT) {
+            renderModeUI();
+            return;
+        }
+        renderModeUI();
         const excluded = Array.isArray(data && data.excludedTeams)
             ? data.excludedTeams.map((n) => String(n || '').trim().toLowerCase())
             : [];
@@ -350,6 +646,28 @@
         if (e.key === 'Enter') doJoin();
     });
     $btnBuzz.addEventListener('click', doBuzz);
+    if ($btnSubmitFinalWager) {
+        $btnSubmitFinalWager.addEventListener('click', submitFinalWager);
+    }
+    if ($finalWagerInput) {
+        $finalWagerInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                submitFinalWager();
+            }
+        });
+    }
+    if ($btnSubmitFinalAnswer) {
+        $btnSubmitFinalAnswer.addEventListener('click', submitFinalAnswer);
+    }
+    if ($finalAnswerInput) {
+        $finalAnswerInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                submitFinalAnswer();
+            }
+        });
+    }
 
     // Name change UI
     document.getElementById('btn-edit-name').addEventListener('click', () => {

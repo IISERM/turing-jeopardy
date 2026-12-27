@@ -358,6 +358,164 @@ body.stage-buzzer-bg:has(#buzzer-screen:not(.hidden)) {
     animation: buzzer-pulse 1.35s ease-in-out infinite;
 }
 
+/* ── Final Jeopardy Text Answer & Wager Panels (solid Stage colors) ── */
+#buzzer-screen[data-mode="FINAL_INPUT"]:not(.hidden),
+#buzzer-screen[data-mode="FINAL_WAGER"]:not(.hidden) {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.final-wager-input {
+    font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.final-wager-input::-webkit-outer-spin-button,
+.final-wager-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.buzzer-center {
+    width: 100%;
+    max-width: 24rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.final-answer-stack {
+    width: 100%;
+    max-width: 22rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9rem;
+    text-align: center;
+}
+
+.final-answer-stack.hidden {
+    display: none;
+}
+
+.final-answer-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--color-gold);
+}
+
+.final-answer-searchbar {
+    width: 100%;
+    height: 3.375rem;
+    padding: 0 1.5rem;
+    border-radius: 9999px;
+    background-color: var(--stage-tile-answered);
+    border: 2px solid var(--stage-cat-border);
+    color: #ffffff;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: center;
+    transition: border-color 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
+}
+
+.final-answer-searchbar::placeholder {
+    color: var(--color-text-muted);
+    font-weight: 500;
+}
+
+.final-answer-searchbar:focus {
+    outline: none;
+    border-color: var(--color-gold);
+    box-shadow: 0 0 0 3px rgba(255, 208, 38, 0.25);
+}
+
+.final-answer-searchbar:disabled {
+    opacity: 0.5;
+    border-color: var(--stage-dock-border);
+    cursor: not-allowed;
+}
+
+/* Matches src/components/ui/TactilePillButton.tsx (Stage scope) */
+.tactile-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.7rem 2.25rem;
+    border-radius: 9999px;
+    background-color: #ffffff;
+    color: var(--stage-bg);
+    border: 2.5px solid var(--stage-tile-border);
+    box-shadow: 0 5px 0 0 var(--stage-cat-border);
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform 120ms ease, box-shadow 120ms ease, opacity 140ms ease;
+}
+
+.tactile-pill:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 0 0 var(--stage-cat-border);
+}
+
+.tactile-pill:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 0 var(--stage-cat-border);
+}
+
+.tactile-pill:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: 0 3px 0 0 var(--stage-dock-border);
+    border-color: var(--stage-dock-border);
+    transform: none;
+}
+
+.final-answer-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    max-width: 100%;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+}
+
+.final-answer-status.hidden {
+    display: none;
+}
+
+.final-answer-status-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    flex-shrink: 0;
+    background-color: var(--color-award);
+}
+
+.final-answer-hint {
+    margin: 0.2rem 0 0;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-text-muted);
+}
+
+.break-words {
+    overflow-wrap: anywhere;
+}
+
 /* ── Rank Reveal Card ── */
 #rank-display > div {
     display: inline-flex;

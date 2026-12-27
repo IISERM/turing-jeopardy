@@ -98,13 +98,47 @@
             </div>
         </div>
 
-        <!-- Buzzer Button (dead-center of viewport) -->
+        <!-- Buzzer Button / Final Jeopardy Answer Input (dead-center of viewport) -->
         <div class="buzzer-center relative">
             <button id="btn-buzz"
                 class="rounded-full text-4xl font-black uppercase flex items-center justify-center"
                 disabled>
                 BUZZ!
             </button>
+
+            <div id="final-wager-panel" class="hidden final-answer-stack">
+                <p class="final-answer-title">Final Jeopardy Wager</p>
+                <input id="final-wager-input" type="number" inputmode="numeric" min="0" step="1"
+                    placeholder="Enter your wager" autocomplete="off"
+                    class="gameshow-input final-answer-searchbar final-wager-input" />
+                <div id="final-wager-error" class="hidden text-danger text-xs text-center font-semibold"></div>
+                <button id="btn-submit-final-wager" type="button"
+                    class="tactile-pill">
+                    Submit
+                </button>
+                <div id="final-wager-saved" class="hidden final-answer-status">
+                    <span class="final-answer-status-dot" aria-hidden="true"></span>
+                    <span id="final-wager-saved-text"></span>
+                </div>
+                <p id="final-wager-hint" class="final-answer-hint">Editable until wagering closes</p>
+            </div>
+
+            <div id="final-answer-panel" class="hidden final-answer-stack">
+                <p class="final-answer-title">Final Jeopardy!</p>
+                <input id="final-answer-input" type="text" maxlength="140"
+                    placeholder="Write your answer" autocomplete="off"
+                    class="gameshow-input final-answer-searchbar" />
+                <div id="final-answer-error" class="hidden text-danger text-xs text-center font-semibold"></div>
+                <button id="btn-submit-final-answer" type="button"
+                    class="tactile-pill">
+                    Submit
+                </button>
+                <div id="final-answer-saved" class="hidden final-answer-status">
+                    <span class="final-answer-status-dot" aria-hidden="true"></span>
+                    <span id="final-answer-saved-text" class="break-words"></span>
+                </div>
+                <p id="final-answer-hint" class="final-answer-hint">Editable until submissions close</p>
+            </div>
         </div>
 
         <!-- Rank Display (hidden initially) -->

@@ -399,5 +399,6 @@ export const SAMPLE_PACK: QuestionPack = {
     clueText:
       'Published in 1977 by three MIT researchers, the security of this foundational public-key cryptosystem relies on the practical difficulty of factoring the product of two large prime numbers.',
     answerText: 'What is RSA (Rivest–Shamir–Adleman)?',
+    probableAnswers: ['RSA', 'Rivest', 'Shamir', 'Adleman'],
   },
 };

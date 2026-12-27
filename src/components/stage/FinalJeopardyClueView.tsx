@@ -2,6 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Timer } from 'lucide-react';
 import { FinalJeopardyClue } from '../../types/game';
+import { FinalJeopardyResponsesGrid } from './FinalJeopardyResponsesGrid';
 
 interface FinalJeopardyClueViewProps {
   phase: 'CLUE_THINK' | 'REVEAL';
@@ -167,6 +168,7 @@ export const FinalJeopardyClueView: React.FC<FinalJeopardyClueViewProps> = ({
               </p>
             </motion.div>
           )}
+          {phase === 'REVEAL' && <FinalJeopardyResponsesGrid key="fj-responses-grid" />}
         </AnimatePresence>
       </div>
     </div>
