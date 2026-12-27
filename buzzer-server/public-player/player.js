@@ -187,7 +187,7 @@
             btn.style.display = 'flex';
             btn.style.alignItems = 'center';
             btn.style.justifyContent = 'space-between';
-            btn.style.borderLeft = '4px solid ' + (t.color || '#06b6d4');
+            btn.style.borderLeft = '4px solid ' + (t.color || '#ae0052');
             if (t.taken) {
                 btn.style.opacity = '0.55';
             }

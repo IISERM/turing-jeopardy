@@ -1,29 +1,33 @@
 @import "tailwindcss";
 
-/* ── Zenith'26 Brand Theme — Player Interface ── */
+/* ── Turing Jeopardy! Stage Theme — Player Interface (synced with src/index.css) ── */
 @theme {
-    --color-bg-primary: #0a0c10;
-    --color-bg-secondary: #12151c;
-    --color-bg-card: #161921;
-    --color-accent: #c8a855;
-    --color-accent-hover: #b8963e;
-    --color-success: #4ade80;
-    --color-danger: #f87171;
-    --color-warning: #fbbf24;
-    --color-text-primary: #eae6df;
-    --color-text-secondary: #9a9489;
-    --color-text-muted: #5c574e;
-    --color-border: #2a2520;
-    --color-buzzer: #c8a855;
-    --color-buzzer-active: #b8963e;
-    --color-buzzer-glow: rgba(200, 168, 85, 0.4);
-    --color-rank-gold: #fbbf24;
+    --color-bg-primary: #05050a;
+    --color-bg-secondary: #14050d;
+    --color-bg-card: #3d001d;
+    --color-accent: #ffd026;
+    --color-accent-hover: #f59e0b;
+    --color-success: #10b981;
+    --color-danger: #f43f5e;
+    --color-warning: #f59e0b;
+    --color-text-primary: #ffffff;
+    --color-text-secondary: #f3dce8;
+    --color-text-muted: #b88aa0;
+    --color-border: #ae0052;
+    --color-buzzer: #ffd026;
+    --color-buzzer-active: #f59e0b;
+    --color-buzzer-glow: rgba(255, 208, 38, 0.45);
+    --color-rank-gold: #ffd026;
+    --color-turing-hotpink: #ae0052;
+    --color-turing-hotpink-hover: #cc0060;
+    --color-turing-hotpink-border: #e01a77;
+    --color-clue-modal: #7a003a;
 }
 
 @layer base {
     body {
         @apply bg-bg-primary text-text-primary font-sans antialiased;
-        font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     }
 }
 
@@ -93,7 +97,5 @@
 }
 
 .animate-shimmer {
-    background: linear-gradient(90deg, transparent 0%, rgba(200, 168, 85, 0.1) 50%, transparent 100%);
-    background-size: 200% 100%;
-    animation: shimmer 2s infinite;
+    background-color: rgba(255, 208, 38, 0.08);
 }

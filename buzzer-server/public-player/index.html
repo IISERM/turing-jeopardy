@@ -4,42 +4,52 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-    <title>Zenith Buzzer</title>
+    <title>Jeopardy Buzzer — Turing Club</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    />
     <link rel="stylesheet" href="dist/player.css" />
+    <link rel="stylesheet" href="player-theme.css" />
 </head>
 
-<body class="min-h-screen bg-bg-primary flex items-center justify-center p-4">
+<body class="stage-buzzer-bg min-h-screen flex items-center justify-center p-4">
 
     <!-- ═══ JOIN SCREEN ═══ -->
     <div id="join-screen" class="w-full max-w-sm mx-auto">
-        <div class="bg-bg-secondary rounded-3xl border border-border p-8 shadow-2xl">
-            <!-- Logo -->
+        <div class="gameshow-card rounded-3xl p-8">
+            <!-- Logo & Show Branding -->
             <div class="text-center mb-8">
                 <img src="/assets/turing-v2.png" alt="Turing Club"
-                    class="w-16 h-16 rounded-2xl mx-auto mb-4 border border-border" />
-                <h1 class="text-2xl font-bold text-text-primary tracking-tight">Zenith Buzzer</h1>
-                <p class="text-text-muted text-sm mt-1">Enter your team name to join</p>
+                    class="gameshow-logo w-16 h-16 rounded-2xl mx-auto mb-4" />
+                <div class="mb-2">
+                    <span class="gameshow-eyebrow">Turing Club</span>
+                </div>
+                <h1 class="gameshow-title text-3xl font-black tracking-tight uppercase">Jeopardy Buzzer</h1>
+                <p class="text-text-muted text-sm mt-1">Join a vacant team or name your own! <br>One buzzer per team only.</p>
             </div>
 
             <!-- Form -->
             <div class="space-y-4">
-                <div id="join-locked-banner" class="hidden rounded-xl border border-danger bg-bg-primary px-4 py-2.5 text-center text-xs font-semibold text-danger">
+                <div id="join-locked-banner" class="hidden rounded-xl border border-danger px-4 py-2.5 text-center text-xs font-semibold text-danger">
                     Joining is currently locked by the host.
                 </div>
                 <div id="team-picker" class="hidden space-y-2">
-                    <p class="text-text-muted text-xs uppercase tracking-wider font-semibold text-center">Tap your team to join</p>
+                    <p class="text-accent text-xs uppercase tracking-widest font-bold text-center font-display">Tap your team to join</p>
                     <input id="team-picker-filter" type="text" placeholder="Filter teams..." autocomplete="off"
-                        class="hidden w-full bg-bg-primary border border-border rounded-xl px-3 py-2 text-text-primary text-sm placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-accent/50" />
+                        class="hidden gameshow-input w-full rounded-xl px-3 py-2 text-sm transition-all" />
                     <div id="team-picker-list" class="space-y-2" style="max-height: 220px; overflow-y: auto; padding-right: 4px;"></div>
                     <p class="text-text-muted text-xs text-center pt-1">Or enter a custom name below</p>
                 </div>
                 <div>
                     <input id="team-name-input" type="text" maxlength="30" placeholder="Team name" autocomplete="off"
-                        class="w-full bg-bg-primary border border-border rounded-xl px-4 py-3.5 text-text-primary text-lg placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/30 transition-all" />
+                        class="gameshow-input w-full rounded-xl px-4 py-3.5 text-lg transition-all" />
                 </div>
                 <div id="join-error" class="hidden text-danger text-sm text-center font-medium"></div>
                 <button id="btn-join"
-                    class="w-full bg-accent hover:bg-accent-hover text-bg-primary font-bold py-3.5 rounded-xl text-lg transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+                    class="btn-stage-pink w-full font-black uppercase py-3.5 rounded-xl text-lg">
                     Join Game
                 </button>
             </div>
@@ -47,57 +57,60 @@
     </div>
 
     <!-- ═══ BUZZER SCREEN ═══ -->
-    <div id="buzzer-screen" class="hidden w-full max-w-sm mx-auto text-center">
-        <!-- Team name header -->
-        <div class="mb-6">
-            <span
-                class="bg-bg-secondary border border-border rounded-full px-5 py-2 text-sm font-semibold text-text-secondary inline-flex items-center gap-2">
-                <span id="team-label"></span>
-                <button id="btn-edit-name" class="text-accent hover:text-accent-hover text-xs transition-colors"
-                    title="Request name change">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                    </svg>
-                </button>
-            </span>
-        </div>
+    <div id="buzzer-screen" class="hidden text-center">
+        <div class="buzzer-top">
+            <!-- Team name header -->
+            <div>
+                <span class="team-badge-pill rounded-full px-5 py-2 text-sm font-bold inline-flex items-center gap-2">
+                    <span id="team-label"></span>
+                    <button id="btn-edit-name" class="text-xs transition-colors"
+                        title="Request name change">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                        </svg>
+                    </button>
+                </span>
+            </div>
 
-        <!-- Name change form (hidden) -->
-        <div id="name-change-form" class="hidden mb-6">
-            <div class="bg-bg-secondary border border-border rounded-xl p-4 space-y-3">
-                <input id="new-name-input" type="text" maxlength="30" placeholder="New team name"
-                    class="w-full bg-bg-primary border border-border rounded-lg px-3 py-2 text-text-primary text-sm placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-accent/50" />
-                <div class="flex gap-2">
-                    <button id="btn-submit-name-change"
-                        class="flex-1 bg-accent hover:bg-accent-hover text-bg-primary text-sm py-2 rounded-lg font-semibold transition-colors">Request</button>
-                    <button id="btn-cancel-name-change"
-                        class="flex-1 bg-bg-hover text-text-secondary text-sm py-2 rounded-lg font-semibold transition-colors border border-border">Cancel</button>
+            <!-- Name change form (hidden) -->
+            <div id="name-change-form" class="hidden w-full">
+                <div class="gameshow-panel rounded-xl p-4 space-y-3">
+                    <input id="new-name-input" type="text" maxlength="30" placeholder="New team name"
+                        class="gameshow-input w-full rounded-lg px-3 py-2 text-sm" />
+                    <div class="flex gap-2">
+                        <button id="btn-submit-name-change"
+                            class="btn-stage-pink flex-1 text-sm py-2 rounded-lg font-bold">Request</button>
+                        <button id="btn-cancel-name-change"
+                            class="btn-stage-ghost flex-1 text-sm py-2 rounded-lg font-bold">Cancel</button>
+                    </div>
+                    <p id="name-change-status" class="hidden text-xs text-center"></p>
                 </div>
-                <p id="name-change-status" class="hidden text-xs text-center"></p>
+            </div>
+
+            <!-- Status message -->
+            <div id="status-msg">
+                <p class="text-text-muted text-lg">Waiting for round to start...</p>
             </div>
         </div>
 
-        <!-- Status message -->
-        <div id="status-msg" class="mb-8">
-            <p class="text-text-muted text-lg">Waiting for round to start...</p>
-        </div>
-
-        <!-- Buzzer Button -->
-        <div class="relative">
+        <!-- Buzzer Button (dead-center of viewport) -->
+        <div class="buzzer-center relative">
             <button id="btn-buzz"
-                class="w-48 h-48 mx-auto rounded-full bg-gradient-to-b from-buzzer to-buzzer-active text-bg-primary text-3xl font-black uppercase tracking-wider shadow-2xl transition-all active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center border-2 border-accent/30"
+                class="rounded-full text-4xl font-black uppercase flex items-center justify-center"
                 disabled>
                 BUZZ!
             </button>
         </div>
 
         <!-- Rank Display (hidden initially) -->
-        <div id="rank-display" class="hidden mt-10">
-            <div class="animate-rank-pop">
-                <span id="rank-icon" class="text-6xl block mb-2"></span>
-                <span id="rank-text" class="text-2xl font-bold text-text-primary"></span>
+        <div class="buzzer-bottom">
+            <div id="rank-display" class="hidden">
+                <div class="animate-rank-pop">
+                    <span id="rank-icon" class="text-5xl block mb-1"></span>
+                    <span id="rank-text" class="text-2xl font-bold text-text-primary"></span>
+                </div>
             </div>
         </div>
     </div>

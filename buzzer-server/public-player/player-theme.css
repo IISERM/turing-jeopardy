@@ -1,0 +1,348 @@
+/* ── Turing Jeopardy! Stage Broadcast Theme — Player Buzzer Overrides ─────────
+ * Token source of truth: src/index.css ([data-theme="stage"] & :root)
+ * Loaded after dist/player.css so overrides apply live without rebuilding dist/.
+ */
+
+:root {
+    /* Brand & Stage Tokens (from src/index.css) */
+    --turing-hotpink: #ae0052;
+    --turing-hotpink-hover: #c9005f;
+    --turing-hotpink-soft: rgba(174, 0, 82, 0.18);
+    --turing-hotpink-border: rgba(174, 0, 82, 0.5);
+
+    --stage-bg: #05050a;
+    --stage-cat-header: #3d001d;
+    --stage-cat-border: #ae0052;
+    --stage-tile-active: #ae0052;
+    --stage-tile-hover: #cc0060;
+    --stage-tile-border: #e01a77;
+    --stage-tile-answered: #14050d;
+    --stage-dock-bg: #0a060b;
+    --stage-dock-border: #331024;
+    --stage-clue-modal: #7a003a;
+
+    --color-award: #10b981;
+    --color-deduct: #f43f5e;
+    --color-daily-double: #f59e0b;
+    --color-gold: #ffd026;
+
+    --font-sans: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+    /* Remap Zenith Buzzer Tailwind v4 utility tokens onto Stage palette */
+    --color-bg-primary: var(--stage-bg);
+    --color-bg-secondary: var(--stage-tile-answered);
+    --color-bg-card: var(--stage-cat-header);
+    --color-accent: var(--color-gold);
+    --color-accent-hover: var(--color-daily-double);
+    --color-success: var(--color-award);
+    --color-danger: var(--color-deduct);
+    --color-warning: var(--color-daily-double);
+    --color-text-primary: #ffffff;
+    --color-text-secondary: #f3dce8;
+    --color-text-muted: #b88aa0;
+    --color-border: var(--stage-cat-border);
+    --color-buzzer: var(--color-gold);
+    --color-buzzer-active: var(--color-daily-double);
+    --color-buzzer-glow: rgba(255, 208, 38, 0.45);
+    --color-rank-gold: var(--color-gold);
+}
+
+/* ── Broadcast Studio Backdrop ── */
+html,
+body {
+    background-color: var(--stage-bg);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    color-scheme: dark;
+}
+
+body.stage-buzzer-bg {
+    position: relative;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    background: var(--stage-bg);
+}
+
+body.stage-buzzer-bg:has(#buzzer-screen:not(.hidden)) {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+}
+
+.font-display {
+    font-family: var(--font-display);
+}
+
+/* ── Join Card (mirrors StageJoinQrModal surface & lip) ── */
+.gameshow-card {
+    background: var(--stage-cat-header);
+    border: 2px solid var(--stage-cat-border);
+    border-bottom: 6px solid var(--stage-clue-modal);
+    box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.72),
+        0 0 42px rgba(174, 0, 82, 0.24);
+}
+
+.gameshow-logo {
+    border: 2px solid var(--stage-tile-border);
+    box-shadow: 0 0 0 3px var(--turing-hotpink-soft), 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.gameshow-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.75rem;
+    border-radius: 9999px;
+    background: rgba(255, 208, 38, 0.14);
+    border: 1px solid rgba(255, 208, 38, 0.5);
+    color: var(--color-gold);
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.gameshow-title {
+    font-family: var(--font-display);
+    color: #ffffff;
+    text-shadow: 0 3px 0 rgba(0, 0, 0, 0.85);
+}
+
+/* ── Inputs & Team Picker ── */
+.gameshow-input {
+    background-color: var(--stage-tile-answered);
+    border: 1.5px solid var(--turing-hotpink-border);
+    color: #ffffff;
+}
+
+.gameshow-input::placeholder {
+    color: var(--color-text-muted);
+}
+
+.gameshow-input:focus {
+    outline: none;
+    border-color: var(--color-gold);
+    box-shadow: 0 0 0 3px rgba(255, 208, 38, 0.28);
+}
+
+#team-picker-list button {
+    background-color: var(--stage-tile-answered);
+    border: 1.5px solid var(--turing-hotpink-border);
+    color: #ffffff;
+    font-family: var(--font-display);
+}
+
+#team-picker-list button:hover:not(:disabled) {
+    background-color: var(--stage-cat-header);
+    border-color: var(--stage-tile-border);
+}
+
+/* ── Tactile 3D Hot-Pink Action Button (mirrors Stage tiles & tactile-pill) ── */
+.btn-stage-pink {
+    background: var(--stage-tile-active);
+    color: #ffffff;
+    border: 2px solid var(--stage-tile-border);
+    box-shadow: 0 5px 0 0 var(--stage-clue-modal), 0 10px 24px rgba(174, 0, 82, 0.35);
+    font-family: var(--font-display);
+    letter-spacing: 0.04em;
+    transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+
+.btn-stage-pink:hover:not(:disabled) {
+    background: var(--stage-tile-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 0 0 var(--stage-clue-modal), 0 12px 28px rgba(174, 0, 82, 0.45);
+}
+
+.btn-stage-pink:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 0 var(--stage-clue-modal);
+}
+
+.btn-stage-pink:disabled {
+    opacity: 0.45;
+    box-shadow: 0 3px 0 0 var(--stage-dock-border);
+    cursor: not-allowed;
+}
+
+/* Secondary / Cancel Button (replaces missing bg-bg-hover utility) */
+.btn-stage-ghost {
+    background-color: var(--stage-dock-bg);
+    color: var(--color-text-secondary);
+    border: 1.5px solid var(--turing-hotpink-border);
+    font-family: var(--font-display);
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.btn-stage-ghost:hover {
+    background-color: var(--stage-cat-header);
+    border-color: var(--stage-tile-border);
+    color: #ffffff;
+}
+
+/* ── Team Header Pill ── */
+.team-badge-pill {
+    background: var(--stage-cat-header);
+    border: 2px solid var(--stage-cat-border);
+    box-shadow: 0 4px 0 0 var(--stage-clue-modal);
+    color: #ffffff;
+    font-family: var(--font-display);
+}
+
+.team-badge-pill #btn-edit-name {
+    color: var(--color-gold);
+}
+
+.team-badge-pill #btn-edit-name:hover {
+    color: #ffe26b;
+}
+
+/* ── Name-Change Panel & Status Strip ── */
+.gameshow-panel {
+    background: var(--stage-cat-header);
+    border: 1.5px solid var(--stage-cat-border);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+#join-locked-banner {
+    background: rgba(244, 63, 94, 0.14);
+    border: 1.5px solid rgba(244, 63, 94, 0.55);
+    color: var(--color-deduct);
+}
+
+/* ── Full-Viewport Buzzer Stage (no scroll, button dead-center) ── */
+#buzzer-screen:not(.hidden) {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    display: grid;
+    grid-template-rows: 1fr auto 1fr;
+    align-items: center;
+    justify-items: center;
+    padding: 1.25rem 1rem;
+    background: var(--stage-bg);
+}
+
+.buzzer-top {
+    align-self: end;
+    width: 100%;
+    max-width: 24rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    padding-bottom: 1.75rem;
+}
+
+.buzzer-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.buzzer-bottom {
+    align-self: start;
+    width: 100%;
+    max-width: 24rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 2.25rem;
+}
+
+#status-msg {
+    min-height: 2rem;
+    font-family: var(--font-display);
+}
+
+/* ── Iconic Tactile 3D Gameshow Buzzer Plunger ── */
+#btn-buzz {
+    width: clamp(13.5rem, 62vw, 15.5rem);
+    height: clamp(13.5rem, 62vw, 15.5rem);
+    font-family: var(--font-display);
+    letter-spacing: 0.08em;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: pointer;
+    position: relative;
+    border: 4px solid #fff3b0;
+    background: var(--color-gold);
+    color: var(--stage-bg);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+    box-shadow:
+        0 10px 0 0 #b45309,
+        0 14px 0 4px var(--stage-cat-border),
+        0 20px 44px rgba(174, 0, 82, 0.55);
+    transition: transform 90ms ease, box-shadow 90ms ease, filter 120ms ease, opacity 150ms ease;
+}
+
+#btn-buzz:not(:disabled):hover {
+    filter: brightness(1.06);
+}
+
+#btn-buzz:not(:disabled):active,
+#btn-buzz.animate-buzzer-press {
+    transform: translateY(7px) scale(0.96);
+    box-shadow:
+        0 3px 0 0 #b45309,
+        0 6px 0 4px var(--stage-cat-border),
+        0 10px 26px rgba(255, 208, 38, 0.45);
+}
+
+#btn-buzz:disabled {
+    opacity: 1;
+    cursor: not-allowed;
+    border: 3px solid var(--turing-hotpink-border);
+    background: var(--stage-tile-answered);
+    color: rgba(255, 255, 255, 0.34);
+    text-shadow: none;
+    box-shadow:
+        0 8px 0 0 #0e0208,
+        0 10px 0 2px var(--stage-dock-border),
+        inset 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+
+/* ── Animations (Stage Hot-Pink + Gold glow) ── */
+@keyframes buzzer-pulse {
+    0%,
+    100% {
+        box-shadow:
+            0 10px 0 0 #b45309,
+            0 14px 0 4px var(--stage-cat-border),
+            0 0 0 0 rgba(255, 208, 38, 0.55),
+            0 20px 44px rgba(174, 0, 82, 0.55);
+    }
+
+    50% {
+        box-shadow:
+            0 10px 0 0 #b45309,
+            0 14px 0 4px var(--stage-tile-border),
+            0 0 38px 14px rgba(255, 208, 38, 0.42),
+            0 20px 62px rgba(224, 26, 119, 0.65);
+    }
+}
+
+.animate-buzzer-pulse {
+    animation: buzzer-pulse 1.35s ease-in-out infinite;
+}
+
+/* ── Rank Reveal Card ── */
+#rank-display > div {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.9rem 1.75rem;
+    border-radius: 1.25rem;
+    background: rgba(61, 0, 29, 0.92);
+    border: 2px solid var(--stage-cat-border);
+    box-shadow: 0 5px 0 0 var(--stage-clue-modal), 0 12px 30px rgba(0, 0, 0, 0.55);
+    font-family: var(--font-display);
+}
