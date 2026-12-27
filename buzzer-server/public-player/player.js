@@ -51,6 +51,8 @@
     const $btnJoin = document.getElementById('btn-join');
     const $joinError = document.getElementById('join-error');
     const $teamLabel = document.getElementById('team-label');
+    const $teamScoreBadge = document.getElementById('team-score-badge');
+    const $teamScore = document.getElementById('team-score');
     const $statusMsg = document.getElementById('status-msg');
     const $btnBuzz = document.getElementById('btn-buzz');
     const $rankDisplay = document.getElementById('rank-display');
@@ -101,6 +103,7 @@
                 teamName = data.newName;
                 localStorage.setItem('zenith-team', teamName);
                 $teamLabel.textContent = teamName;
+                updateTeamScore();
                 document.getElementById('name-change-form').classList.add('hidden');
                 $status.classList.add('hidden');
             } else {
@@ -134,6 +137,7 @@
                 teamName = result.teamName;
                 localStorage.setItem('zenith-team', teamName);
                 $teamLabel.textContent = teamName;
+                updateTeamScore();
                 $joinScreen.classList.add('hidden');
                 $buzzerScreen.classList.remove('hidden');
             } else {
@@ -148,9 +152,25 @@
         joinWithTeamName($teamInput.value.trim());
     }
 
+    function updateTeamScore() {
+        if (!$teamScoreBadge || !$teamScore) return;
+        const normalized = teamName.trim().toLowerCase();
+        const match = normalized
+            ? cachedTeams.find((t) => String(t.name || '').trim().toLowerCase() === normalized)
+            : null;
+        if (!match || typeof match.score !== 'number' || !Number.isFinite(match.score)) {
+            $teamScoreBadge.classList.add('hidden');
+            return;
+        }
+        $teamScore.textContent = Math.round(match.score).toLocaleString();
+        $teamScoreBadge.classList.toggle('is-negative', match.score < 0);
+        $teamScoreBadge.classList.remove('hidden');
+    }
+
     function renderTeamPicker(teams, joinLocked) {
         cachedTeams = Array.isArray(teams) ? teams : [];
         cachedJoinLocked = !!joinLocked;
+        updateTeamScore();
 
         if ($joinLockedBanner) {
             $joinLockedBanner.classList.toggle('hidden', !cachedJoinLocked);
@@ -222,6 +242,7 @@
             if (result.success) {
                 teamName = result.teamName;
                 $teamLabel.textContent = teamName;
+                updateTeamScore();
                 $joinScreen.classList.add('hidden');
                 $buzzerScreen.classList.remove('hidden');
             } else {

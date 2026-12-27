@@ -28,7 +28,7 @@ export function useHostBuzzerSync({
       prevTeamCountRef.current = null;
       return;
     }
-    const payload = teams.map((t) => ({ id: t.id, name: t.name, color: t.color }));
+    const payload = teams.map((t) => ({ id: t.id, name: t.name, color: t.color, score: t.score }));
     if (prevTeamCountRef.current === null || prevTeamCountRef.current !== teams.length) {
       prevTeamCountRef.current = teams.length;
       buzzer.syncTeams(payload);

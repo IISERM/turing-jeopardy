@@ -18,7 +18,7 @@ class Session {
         this.buzzes = [];          // Ordered array of { teamName, timestamp, rank }
         this.rounds = [];          // History: [{ roundNumber, buzzes }]
         this.players = new Map();  // Map<socketId, { teamName, joinOrder, buzzed, online, clientToken }>
-        this.allowedTeams = [];    // Synced from Host: [{ id, name, color }]
+        this.allowedTeams = [];    // Synced from Host: [{ id, name, color, score }]
         this.roundOpenedAt = null; // process.hrtime.bigint() when round opened
         this.joinLocked = false;
         this.joinCounter = 0;
@@ -37,17 +37,20 @@ class Session {
             if (!id) continue;
             incomingIds.add(id);
             const trimmed = typeof t.name === 'string' ? t.name.trim().slice(0, 30) : '';
+            const incomingScore = typeof t.score === 'number' && Number.isFinite(t.score) ? t.score : null;
             if (trimmed) {
                 next.push({
                     id,
                     name: trimmed,
                     color: typeof t.color === 'string' ? t.color : '#06b6d4',
+                    score: incomingScore !== null ? incomingScore : (prevById.has(id) ? prevById.get(id).score : 0),
                 });
             } else if (prevById.has(id)) {
                 // Team name is temporarily empty while host edits the input; keep previous entry intact
                 next.push({
                     ...prevById.get(id),
                     color: typeof t.color === 'string' ? t.color : prevById.get(id).color,
+                    score: incomingScore !== null ? incomingScore : prevById.get(id).score,
                 });
             }
         }

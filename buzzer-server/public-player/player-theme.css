@@ -184,13 +184,37 @@ body.stage-buzzer-bg:has(#buzzer-screen:not(.hidden)) {
     color: #ffffff;
 }
 
-/* ── Team Header Pill ── */
+/* ── Team Header Pill & Score Badge ── */
+.team-header-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+}
+
 .team-badge-pill {
     background: var(--stage-cat-header);
     border: 2px solid var(--stage-cat-border);
     box-shadow: 0 4px 0 0 var(--stage-clue-modal);
     color: #ffffff;
     font-family: var(--font-display);
+}
+
+.team-score-badge {
+    background: var(--color-gold);
+    border: 2px solid #fff3b0;
+    box-shadow: 0 4px 0 0 #b45309;
+    color: var(--stage-bg);
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+}
+
+.team-score-badge.is-negative {
+    background: var(--color-deduct);
+    border-color: #fda4af;
+    box-shadow: 0 4px 0 0 #9f1239;
+    color: #ffffff;
 }
 
 .team-badge-pill #btn-edit-name {

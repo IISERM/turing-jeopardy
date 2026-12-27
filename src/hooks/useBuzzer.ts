@@ -40,6 +40,7 @@ export interface SyncableTeam {
   id: string;
   name: string;
   color: string;
+  score?: number;
 }
 
 export interface UseBuzzerResult {
