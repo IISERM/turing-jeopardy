@@ -1,4 +1,6 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@source "./index.html";
+@source "./player.js";
 
 /* ── Turing Jeopardy! Stage Theme — Player Interface (synced with src/index.css) ── */
 @theme {

@@ -63,6 +63,8 @@ node server.js
 The terminal will print a local join link (for example, `http://192.168.1.10:3000`). Teams can either open that link or scan the QR code shown on the Stage screen, enter a team name, and buzz in whenever a clue opens.
 
 > The host console connects to `http://localhost:3000` by default. If you run the buzzer server on a different address or port, you can update it directly from the buzzer bar in `/#/host`.
+>
+> `buzzer-server/public-player/player.built.css` is prebuilt and tracked in git. If you edit `buzzer-server/public-player/player.css` or add new Tailwind utility classes in `index.html`/`player.js`, rebuild it from the repo root with `npm run build:buzzer-css`.
 
 ## Host Keyboard Shortcuts
 

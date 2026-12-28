@@ -1,6 +1,6 @@
 /* ── Turing Jeopardy! Stage Broadcast Theme — Player Buzzer Overrides ─────────
  * Token source of truth: src/index.css ([data-theme="stage"] & :root)
- * Loaded after dist/player.css so overrides apply live without rebuilding dist/.
+ * Loaded after player.built.css so overrides apply live without rebuilding.
  */
 
 :root {
