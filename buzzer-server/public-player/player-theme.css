@@ -286,76 +286,187 @@ body.stage-buzzer-bg:has(#buzzer-screen:not(.hidden)) {
     font-family: var(--font-display);
 }
 
-/* ── Iconic Tactile 3D Gameshow Buzzer Plunger ── */
+/* ── Iconic Flat 2.5D Isometric Cylinder Buzzer (solid colors, no gradients) ── */
 #btn-buzz {
-    width: clamp(13.5rem, 62vw, 15.5rem);
-    height: clamp(13.5rem, 62vw, 15.5rem);
-    font-family: var(--font-display);
-    letter-spacing: 0.08em;
+    --b-w: clamp(14.5rem, 68vw, 17rem);
+    --b-eh: calc(var(--b-w) * 0.56);
+    --b-sh: calc(var(--b-w) * 0.155);
+    --c-w: calc(var(--b-w) * 0.72);
+    --c-eh: calc(var(--c-w) * 0.56);
+    --c-h-max: calc(var(--b-w) * 0.27);
+    --seat-y: calc(var(--b-sh) + (var(--b-eh) - var(--c-eh)) / 2);
+    --mid-y: calc(var(--b-sh) + var(--b-eh) / 2);
+
+    /* Armed palette (Stage Gold plunger on Turing Hot-Pink base) */
+    --base-top: var(--turing-hotpink-hover);
+    --base-side: var(--stage-clue-modal);
+    --cap-top: var(--color-gold);
+    --cap-side: #c78d00;
+    --label-color: var(--stage-bg);
+    --press-scale: 1;
+
+    position: relative;
+    display: block;
+    width: var(--b-w);
+    height: calc(var(--mid-y) + var(--c-h-max) + var(--c-eh) / 2);
+    padding: 0;
+    margin: 0 auto;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
     touch-action: manipulation;
     user-select: none;
     -webkit-user-select: none;
-    cursor: pointer;
-    position: relative;
-    border: 4px solid #fff3b0;
-    background: var(--color-gold);
-    color: var(--stage-bg);
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
-    box-shadow:
-        0 10px 0 0 #b45309,
-        0 14px 0 4px var(--stage-cat-border),
-        0 20px 44px rgba(174, 0, 82, 0.55);
-    transition: transform 90ms ease, box-shadow 90ms ease, filter 120ms ease, opacity 150ms ease;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
 }
 
+#btn-buzz.hidden {
+    display: none;
+}
+
+#btn-buzz:focus-visible .buzzer-base-top {
+    box-shadow: 0 0 0 3px var(--color-gold);
+}
+
+#btn-buzz .buzzer-ring {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: var(--b-w);
+    height: var(--b-eh);
+    border-radius: 50%;
+    border: 3px solid var(--color-gold);
+    background: transparent;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%) scale(1);
+}
+
+#btn-buzz .buzzer-base-side {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: var(--b-w);
+    height: calc(var(--b-eh) + var(--b-sh));
+    border-radius: 50% / calc(var(--b-eh) / 2);
+    background-color: var(--base-side);
+    transform: translateX(-50%);
+    transition: background-color 140ms ease;
+}
+
+#btn-buzz .buzzer-base-top {
+    position: absolute;
+    left: 50%;
+    bottom: var(--b-sh);
+    width: var(--b-w);
+    height: var(--b-eh);
+    border-radius: 50%;
+    background-color: var(--base-top);
+    transform: translateX(-50%);
+    transition: background-color 140ms ease;
+}
+
+#btn-buzz .buzzer-cap-base {
+    position: absolute;
+    left: 50%;
+    bottom: var(--seat-y);
+    width: var(--c-w);
+    height: var(--c-eh);
+    border-radius: 50%;
+    background-color: var(--cap-side);
+    transform: translateX(-50%);
+    transition: background-color 140ms ease;
+}
+
+#btn-buzz .buzzer-cap-side {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--mid-y) - 1px);
+    width: var(--c-w);
+    height: calc(var(--c-h-max) + 1px);
+    background-color: var(--cap-side);
+    transform-origin: bottom center;
+    transform: translateX(-50%) scaleY(var(--press-scale));
+    transition: transform 90ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease;
+}
+
+#btn-buzz .buzzer-cap-top {
+    position: absolute;
+    left: 50%;
+    bottom: var(--seat-y);
+    width: var(--c-w);
+    height: var(--c-eh);
+    border-radius: 50%;
+    background-color: var(--cap-top);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateX(-50%) translateY(calc(-1 * var(--c-h-max) * var(--press-scale)));
+    transition: transform 90ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease;
+}
+
+#btn-buzz .buzzer-label {
+    font-family: var(--font-display);
+    font-size: clamp(1.7rem, 7.6vw, 2.15rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--label-color);
+    transform: scaleY(0.84);
+    transition: color 140ms ease;
+}
+
+/* Armed hover: tiny upward pop */
 #btn-buzz:not(:disabled):hover {
-    filter: brightness(1.06);
+    --cap-top: #ffdc52;
+    --cap-side: #d49800;
 }
 
-#btn-buzz:not(:disabled):active,
-#btn-buzz.animate-buzzer-press {
-    transform: translateY(7px) scale(0.96);
-    box-shadow:
-        0 3px 0 0 #b45309,
-        0 6px 0 4px var(--stage-cat-border),
-        0 10px 26px rgba(255, 208, 38, 0.45);
+/* Armed active press: plunger slams down into the base */
+#btn-buzz:not(:disabled):active {
+    --press-scale: 0.22;
 }
 
+/* Disabled / Waiting / Locked: muted Stage plum, half-depressed plunger */
 #btn-buzz:disabled {
-    opacity: 1;
     cursor: not-allowed;
-    border: 3px solid var(--turing-hotpink-border);
-    background: var(--stage-tile-answered);
-    color: rgba(255, 255, 255, 0.34);
-    text-shadow: none;
-    box-shadow:
-        0 8px 0 0 #0e0208,
-        0 10px 0 2px var(--stage-dock-border),
-        inset 0 2px 10px rgba(0, 0, 0, 0.6);
+    --base-top: #5e1436;
+    --base-side: #2e081a;
+    --cap-top: var(--stage-cat-header);
+    --cap-side: #240012;
+    --label-color: rgba(243, 220, 232, 0.42);
+    --press-scale: 0.56;
 }
 
-/* ── Animations (Stage Hot-Pink + Gold glow) ── */
-@keyframes buzzer-pulse {
-    0%,
+/* Immediately after buzzing: keep plunger visibly depressed until next open */
+#btn-buzz:disabled.animate-buzzer-press {
+    --press-scale: 0.22;
+}
+
+/* ── Flat Ring Ripple Animation when Armed (no blur, no gradients) ── */
+@keyframes buzzer-ring-ripple {
+    0% {
+        transform: translateX(-50%) scale(1);
+        opacity: 0.85;
+    }
+
     100% {
-        box-shadow:
-            0 10px 0 0 #b45309,
-            0 14px 0 4px var(--stage-cat-border),
-            0 0 0 0 rgba(255, 208, 38, 0.55),
-            0 20px 44px rgba(174, 0, 82, 0.55);
-    }
-
-    50% {
-        box-shadow:
-            0 10px 0 0 #b45309,
-            0 14px 0 4px var(--stage-tile-border),
-            0 0 38px 14px rgba(255, 208, 38, 0.42),
-            0 20px 62px rgba(224, 26, 119, 0.65);
+        transform: translateX(-50%) scale(1.22);
+        opacity: 0;
     }
 }
 
-.animate-buzzer-pulse {
-    animation: buzzer-pulse 1.35s ease-in-out infinite;
+/* Override legacy box-shadow glow & whole-button squash from player.built.css */
+#btn-buzz.animate-buzzer-pulse,
+#btn-buzz.animate-buzzer-press {
+    animation: none;
+    box-shadow: none;
+}
+
+.animate-buzzer-pulse .buzzer-ring {
+    animation: buzzer-ring-ripple 1.25s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 /* ── Final Jeopardy Text Answer & Wager Panels (solid Stage colors) ── */

@@ -101,9 +101,17 @@
         <!-- Buzzer Button / Final Jeopardy Answer Input (dead-center of viewport) -->
         <div class="buzzer-center relative">
             <button id="btn-buzz"
-                class="rounded-full text-4xl font-black uppercase flex items-center justify-center"
-                disabled>
-                BUZZ!
+                class="buzzer-25d"
+                disabled
+                aria-label="Buzz in">
+                <span class="buzzer-ring" aria-hidden="true"></span>
+                <span class="buzzer-base-side" aria-hidden="true"></span>
+                <span class="buzzer-base-top" aria-hidden="true"></span>
+                <span class="buzzer-cap-base" aria-hidden="true"></span>
+                <span class="buzzer-cap-side" aria-hidden="true"></span>
+                <span class="buzzer-cap-top">
+                    <span class="buzzer-label">BUZZ!</span>
+                </span>
             </button>
 
             <div id="final-wager-panel" class="hidden final-answer-stack">
