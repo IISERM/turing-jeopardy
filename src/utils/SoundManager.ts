@@ -7,21 +7,24 @@ interface SoundConfig {
   gain?: number;
   /** Allow overlapping playback via cloned audio elements (for rapid one-shot SFX). */
   polyphonic?: boolean;
+  /** Pre-decode into a Web Audio AudioBuffer for near-zero-latency triggering. */
+  lowLatency?: boolean;
   /** Temporarily disabled or held back until asset is provided. */
   disabled?: boolean;
 }
 
 const SOUND_MAP: Record<SoundEffectKey, SoundConfig> = {
-  intro_theme:     { loop: true, disabled: true },
-  category_reveal: { src: '/audio/category-reveal.mp3', gain: 0.85, polyphonic: true },
-  tile_select:     { src: '/audio/clue-open.mp3', gain: 1.0, polyphonic: true },
-  daily_double:    { gain: 0.85 },
-  timer_tick:      { src: '/audio/10-sec-timer.mp3', gain: 0.75 },
-  times_up:        { gain: 0.75 },
-  correct:         { src: '/audio/correct.mp3', gain: 0.65, polyphonic: true },
-  wrong:           { src: '/audio/wrong.mp3', gain: 0.9, polyphonic: true },
-  final_think:     { src: '/audio/40-sec-timer.mp3', loop: false, gain: 0.75 },
-  buzz:            { disabled: true },
+  intro_theme:      { loop: true, disabled: true },
+  category_reveal:  { src: '/audio/category-reveal.mp3', gain: 0.85, polyphonic: true },
+  tile_select:      { src: '/audio/clue-open.mp3', gain: 1.0, polyphonic: true },
+  daily_double:     { src: '/audio/daily-double.mp3', gain: 0.75, polyphonic: true },
+  timer_tick:       { src: '/audio/10-sec-timer.mp3', gain: 0.75 },
+  times_up:         { gain: 0.75 },
+  correct:          { src: '/audio/correct.mp3', gain: 0.65, polyphonic: true },
+  wrong:            { src: '/audio/wrong.mp3', gain: 0.9, polyphonic: true },
+  final_think:      { src: '/audio/40-sec-timer.mp3', loop: false, gain: 0.75 },
+  final_transition: { src: '/audio/final-jeopardy-transition.mp3', gain: 0.85 },
+  buzz:             { src: '/audio/buzzer.mp3', gain: 0.35, polyphonic: true, lowLatency: true },
 };
 
 const BG_MUSIC_KEYS: SoundEffectKey[] = ['intro_theme', 'final_think'];
@@ -33,6 +36,8 @@ interface ActiveClone {
 
 class SoundManager {
   private audioElements: Partial<Record<SoundEffectKey, HTMLAudioElement>> = {};
+  private audioBuffers: Partial<Record<SoundEffectKey, AudioBuffer>> = {};
+  private bufferFetchPromises: Partial<Record<SoundEffectKey, Promise<void>>> = {};
   private activeClones: ActiveClone[] = [];
   private audioCtx: AudioContext | null = null;
   private masterGainNode: GainNode | null = null;
@@ -53,8 +58,51 @@ class SoundManager {
         audio.loop = !!cfg.loop;
         audio.preload = 'auto';
         this.audioElements[key] = audio;
+        if (cfg.lowLatency) {
+          this.preloadBuffer(key, cfg.src);
+        }
       });
     }
+  }
+
+  private preloadBuffer(key: SoundEffectKey, src: string) {
+    if (this.audioBuffers[key] || this.bufferFetchPromises[key]) return;
+    this.bufferFetchPromises[key] = fetch(src)
+      .then((res) => res.arrayBuffer())
+      .then((arrayBuffer) => {
+        const ctx = this.getAudioContext();
+        if (!ctx) return;
+        return ctx.decodeAudioData(arrayBuffer).then((decoded) => {
+          this.audioBuffers[key] = decoded;
+        });
+      })
+      .catch(() => {
+        delete this.bufferFetchPromises[key];
+      });
+  }
+
+  private playBuffer(key: SoundEffectKey, buffer: AudioBuffer, startOffsetSec: number): boolean {
+    const ctx = this.getAudioContext();
+    if (!ctx || !this.masterGainNode) return false;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const gainNode = ctx.createGain();
+    gainNode.gain.setValueAtTime(SOUND_MAP[key]?.gain ?? 1, ctx.currentTime);
+    source.connect(gainNode);
+    gainNode.connect(this.masterGainNode);
+    source.onended = () => {
+      try {
+        source.disconnect();
+      } catch {}
+      try {
+        gainNode.disconnect();
+      } catch {}
+    };
+    source.start(0, Math.max(0, startOffsetSec));
+    return true;
   }
 
   private getEffectiveVolume(key?: SoundEffectKey): number {
@@ -288,6 +336,16 @@ class SoundManager {
     if (!cfg || cfg.disabled) return;
     if (this.isMuted || this.masterVolume <= 0.01) return;
 
+    if (cfg.lowLatency) {
+      const buffer = this.audioBuffers[key];
+      if (buffer && this.playBuffer(key, buffer, startOffsetSec)) {
+        return;
+      }
+      if (cfg.src) {
+        this.preloadBuffer(key, cfg.src);
+      }
+    }
+
     const currentSession = this.playSessionId;
     const baseAudio = this.audioElements[key];
 
@@ -411,6 +469,7 @@ class SoundManager {
         );
         break;
       case 'intro_theme':
+      case 'final_transition':
       case 'buzz':
         break;
     }

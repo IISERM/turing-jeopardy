@@ -39,7 +39,11 @@ export const HostView: React.FC = () => {
     tickTimer,
   } = useGameStore();
 
-  const buzzer = useBuzzer();
+  const buzzer = useBuzzer(undefined, () => {
+    if (useGameStore.getState().currentRound !== 'final') {
+      triggerBuzzAudio();
+    }
+  });
   const [isEditorOpen, setIsEditorOpen] = useState(false);
 
   // Claim global single-machine audio playback while Host Console is mounted
@@ -52,19 +56,18 @@ export const HostView: React.FC = () => {
     finalPhase,
     finalTimerSeconds,
     activeClue,
-    triggerBuzzAudio,
     updateTeam,
   });
 
   const isFinalThink = currentRound === 'final' && finalPhase === 'CLUE_THINK';
   const isTimerRunning = !!activeClue?.timerRunning || (isFinalThink && !!finalTimerRunning);
 
-  // 1-Second Master Countdown Ticker driven by Host Console
+  // 1-Second Master Countdown Ticker driven by Host Console (wall-clock guarded in tickTimer)
   useEffect(() => {
     if (!isTimerRunning) return;
     const interval = window.setInterval(() => {
       tickTimer();
-    }, 1000);
+    }, 250);
     return () => clearInterval(interval);
   }, [isTimerRunning, tickTimer]);
 

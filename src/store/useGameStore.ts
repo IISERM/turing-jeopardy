@@ -25,6 +25,7 @@ const FINAL_TIMER_SECONDS = 40;
 const FINAL_CATEGORY_REVEAL_DELAY_MS = 320;
 
 let pendingCategoryRevealTimer: ReturnType<typeof setTimeout> | null = null;
+let lastTimerTickAt = 0;
 const clearPendingCategoryReveal = () => {
   if (pendingCategoryRevealTimer !== null) {
     clearTimeout(pendingCategoryRevealTimer);
@@ -214,11 +215,14 @@ export const useGameStore = create<GameState & GameActions>()(
         },
 
         setRound: (round) => {
-          const { history } = get();
+          const { history, currentRound } = get();
           const label = getRoundHistoryLabel(round);
           clearPendingCategoryReveal();
           dispatchAudio({ kind: 'stop', key: 'timer_tick' });
           dispatchAudio({ kind: 'stop', key: 'final_think' });
+          if (round === 'final' && currentRound !== 'final') {
+            playSfx('final_transition');
+          }
           const evt = createHistoryEvent('ROUND_CHANGED', 'Round Transition', `Switched to ${label}`, {
             badge: getRoundBadge(round),
           });
@@ -263,7 +267,10 @@ export const useGameStore = create<GameState & GameActions>()(
           dispatchAudio({ kind: 'stop', key: 'final_think' });
 
           const isDD = !!clue.isDailyDouble;
-          playSfx(isDD ? 'daily_double' : 'tile_select');
+          playSfx('tile_select');
+          if (isDD) {
+            playSfx('daily_double');
+          }
           const evt = createHistoryEvent(
             'CLUE_SELECTED',
             isDD ? 'Daily Double Picked' : 'Clue Picked',
@@ -417,6 +424,7 @@ export const useGameStore = create<GameState & GameActions>()(
           const { activeClue } = get();
           if (!activeClue || activeClue.phase !== 'CLUE_OPEN') return;
           const offsetSec = Math.max(0, CLUE_TIMER_SECONDS - seconds);
+          lastTimerTickAt = Date.now();
           playSfx('timer_tick', false, offsetSec);
           broadcastState({
             activeClue: { ...activeClue, timerSeconds: seconds, timerMax: seconds, timerRunning: true },
@@ -434,6 +442,7 @@ export const useGameStore = create<GameState & GameActions>()(
             }
             if (activeClue.timerSeconds <= 0) return;
             const offsetSec = Math.max(0, CLUE_TIMER_SECONDS - activeClue.timerSeconds);
+            lastTimerTickAt = Date.now();
             dispatchAudio({ kind: 'resume', key: 'timer_tick', startOffsetSec: offsetSec });
             broadcastState({ activeClue: { ...activeClue, timerRunning: true } });
             return;
@@ -446,9 +455,11 @@ export const useGameStore = create<GameState & GameActions>()(
               dispatchAudio({ kind: 'pause', key: 'final_think' });
               broadcastState({ finalTimerRunning: false });
             } else if (current <= 0 || current === max) {
+              lastTimerTickAt = Date.now();
               playSfx('final_think', true);
               broadcastState({ finalTimerSeconds: max, finalTimerMax: max, finalTimerRunning: true });
             } else {
+              lastTimerTickAt = Date.now();
               dispatchAudio({
                 kind: 'resume',
                 key: 'final_think',
@@ -460,8 +471,11 @@ export const useGameStore = create<GameState & GameActions>()(
         },
 
         tickTimer: () => {
+          const now = Date.now();
+          if (now - lastTimerTickAt < 950) return;
           const { activeClue, currentRound, finalPhase, finalTimerRunning, finalTimerSeconds } = get();
           if (activeClue?.timerRunning) {
+            lastTimerTickAt = now;
             if (activeClue.timerSeconds <= 1) {
               // Let the 10-sec-timer.mp3 10+s ending tail play out naturally instead of interrupting it.
               broadcastState({ activeClue: { ...activeClue, timerSeconds: 0, timerRunning: false } });
@@ -471,6 +485,7 @@ export const useGameStore = create<GameState & GameActions>()(
             return;
           }
           if (currentRound === 'final' && finalPhase === 'CLUE_THINK' && finalTimerRunning) {
+            lastTimerTickAt = now;
             const current = finalTimerSeconds ?? FINAL_TIMER_SECONDS;
             if (current <= 1) {
               // Keep 40-sec-timer.mp3 running through its ~5s decay/outro tail until 45s.
@@ -606,6 +621,7 @@ export const useGameStore = create<GameState & GameActions>()(
         },
 
         startFinalTimer: (seconds = FINAL_TIMER_SECONDS) => {
+          lastTimerTickAt = Date.now();
           playSfx('final_think', true);
           broadcastState({
             finalTimerSeconds: seconds,
@@ -632,7 +648,6 @@ export const useGameStore = create<GameState & GameActions>()(
           if (activeClue?.timerRunning) {
             broadcastState({ activeClue: { ...activeClue, timerRunning: false } });
           }
-          // Hold back buzz SFX until custom buzz.mp3 is added.
           playSfx('buzz');
         },
 
@@ -692,6 +707,14 @@ export const useGameStore = create<GameState & GameActions>()(
         },
 
         applyExternalSync: (partial) => {
+          if (
+            partial.activeClue?.timerRunning ||
+            partial.finalTimerRunning ||
+            partial.activeClue?.timerSeconds !== undefined ||
+            partial.finalTimerSeconds !== undefined
+          ) {
+            lastTimerTickAt = Date.now();
+          }
           set(partial);
           if (partial.masterVolume !== undefined || partial.isMuted !== undefined) {
             const current = get();

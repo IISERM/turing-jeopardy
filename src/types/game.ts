@@ -11,13 +11,14 @@ export type SoundEffectKey =
   | 'intro_theme'        // Hotkey 1 (Temporarily disabled)
   | 'category_reveal'    // Hotkey 2
   | 'tile_select'        // Hotkey 3 (Clue Open)
-  | 'daily_double'       // Hotkey 4 (Synth fallback until MP3 added)
+  | 'daily_double'       // Hotkey 4 (Daily Double SFX)
   | 'timer_tick'         // Hotkey 5 (10s Clue Timer track)
   | 'times_up'           // Legacy / manual synth (10s timer includes built-in tail)
   | 'correct'            // Hotkey 6
   | 'wrong'              // Hotkey 7
   | 'final_think'        // Hotkey 8 (40s Final Jeopardy music + 5s tail)
-  | 'buzz';              // Held back until custom buzz MP3 is added
+  | 'final_transition'   // Plays when entering Final Jeopardy ("1. Title")
+  | 'buzz';              // Plays on first buzzer-server buzz
 
 export interface Clue {
   id: string;

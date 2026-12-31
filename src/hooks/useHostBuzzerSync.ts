@@ -9,7 +9,6 @@ interface UseHostBuzzerSyncOptions {
   finalPhase: GameState['finalPhase'];
   finalTimerSeconds: number;
   activeClue: ActiveClueState | null;
-  triggerBuzzAudio: () => void;
   updateTeam: (id: string, updates: Partial<Team>) => void;
 }
 
@@ -21,10 +20,8 @@ export function useHostBuzzerSync({
   finalPhase,
   finalTimerSeconds,
   activeClue,
-  triggerBuzzAudio,
   updateTeam,
 }: UseHostBuzzerSyncOptions): void {
-  const prevBuzzedTeamRef = useRef<string | null>(null);
   const autoArmedKeyRef = useRef<string | null>(null);
   const hadActiveClueRef = useRef(false);
   const prevDeductedCountRef = useRef(0);
@@ -108,14 +105,6 @@ export function useHostBuzzerSync({
       }
     }
   }, [currentRound, buzzer.finalAnswers, buzzer.resolveBoardTeamId, teams, updateTeam]);
-
-  useEffect(() => {
-    if (currentRound === 'final') return;
-    if (prevBuzzedTeamRef.current === null && buzzer.buzzedTeam !== null) {
-      triggerBuzzAudio();
-    }
-    prevBuzzedTeamRef.current = buzzer.buzzedTeam;
-  }, [currentRound, buzzer.buzzedTeam, triggerBuzzAudio]);
 
   useEffect(() => {
     if (currentRound === 'final') return;

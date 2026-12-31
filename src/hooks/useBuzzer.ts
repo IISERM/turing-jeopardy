@@ -174,8 +174,14 @@ function getInitialOrigin(explicitUrl?: string): string {
   return 'http://127.0.0.1:3000';
 }
 
-export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
+export function useBuzzer(
+  explicitAdminUrl?: string,
+  onFirstBuzz?: () => void
+): UseBuzzerResult {
   const socketRef = useRef<Socket | null>(null);
+  const onFirstBuzzRef = useRef<(() => void) | undefined>(onFirstBuzz);
+  onFirstBuzzRef.current = onFirstBuzz;
+  const buzzQueueLengthRef = useRef(0);
   const [serverOrigin, setServerOriginState] = useState<string>(() => getInitialOrigin(explicitAdminUrl));
   const [isConnected, setIsConnected] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
@@ -273,6 +279,7 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
         setJoinLockedState(data.joinLocked);
       }
       const sorted = [...(data.buzzes ?? [])].sort((a, b) => a.rank - b.rank);
+      buzzQueueLengthRef.current = sorted.length;
       setBuzzQueue(sorted);
     });
 
@@ -285,11 +292,17 @@ export function useBuzzer(explicitAdminUrl?: string): UseBuzzerResult {
     });
 
     socket.on(EVENTS.SERVER_BUZZ_RECEIVED, (buzz: BuzzEntry) => {
+      if (buzzQueueLengthRef.current === 0) {
+        buzzQueueLengthRef.current = 1;
+        onFirstBuzzRef.current?.();
+      }
       setBuzzQueue((prev) => {
         if (prev.some((b) => b.teamName === buzz.teamName && b.rank === buzz.rank)) {
           return prev;
         }
-        return [...prev, buzz].sort((a, b) => a.rank - b.rank);
+        const next = [...prev, buzz].sort((a, b) => a.rank - b.rank);
+        buzzQueueLengthRef.current = next.length;
+        return next;
       });
     });
 
